@@ -1,6 +1,6 @@
 ### Build output ###
 target/
-out/
+/out/
 build/
 bin/
 !.mvn/wrapper/maven-wrapper.jar
