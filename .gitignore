@@ -1,0 +1,42 @@
+### Build output ###
+target/
+out/
+build/
+bin/
+!.mvn/wrapper/maven-wrapper.jar
+!**/src/main/**/target/
+!**/src/test/**/target/
+!**/src/main/**/build/
+!**/src/test/**/build/
+
+### Compiled files and packages ###
+*.class
+*.jar
+*.war
+*.zip
+*.exe
+
+### IntelliJ IDEA ###
+.idea/
+*.iml
+*.iws
+*.ipr
+
+### Local credentials (PostgreSQL passwords, etc.) ###
+.env
+
+### Runtime data (event datalake, local databases) ###
+datalake/
+data/
+*.db
+
+### Logs and temporary files ###
+*.log
+*.tmp
+
+### VS Code ###
+.vscode/
+
+### Operating system ###
+.DS_Store
+Thumbs.db
