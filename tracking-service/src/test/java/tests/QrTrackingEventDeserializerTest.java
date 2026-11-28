@@ -6,6 +6,7 @@ import software.ulpgc.attendance.trackingservice.architecture.model.TrackingEven
 import software.ulpgc.attendance.trackingservice.infrastructure.qr.QrTrackingEventDeserializer;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 public class QrTrackingEventDeserializerTest {
 
@@ -18,5 +19,12 @@ public class QrTrackingEventDeserializerTest {
         assertThat(event.building()).isEqualTo("B01");
         assertThat(event.type()).isEqualTo(TrackingEvent.Type.In);
         assertThat(event.ts()).isNotNull();
+    }
+
+    @Test
+    @DisplayName("Debe rechazar un QR sin empleado")
+    void shouldRejectQrWithoutEmployee() {
+        assertThatThrownBy(() -> new QrTrackingEventDeserializer().deserialize(";B01;In"))
+                .isInstanceOf(IllegalArgumentException.class);
     }
 }
