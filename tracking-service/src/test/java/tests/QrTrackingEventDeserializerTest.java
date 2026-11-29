@@ -27,4 +27,11 @@ public class QrTrackingEventDeserializerTest {
         assertThatThrownBy(() -> new QrTrackingEventDeserializer().deserialize(";B01;In"))
                 .isInstanceOf(IllegalArgumentException.class);
     }
+
+    @Test
+    @DisplayName("Debe rechazar un QR al que le faltan campos")
+    void shouldRejectQrWithMissingFields() {
+        assertThatThrownBy(() -> new QrTrackingEventDeserializer().deserialize("E001;B01"))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
 }
