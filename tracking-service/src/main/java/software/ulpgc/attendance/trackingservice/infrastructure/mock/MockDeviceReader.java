@@ -11,7 +11,7 @@ import java.awt.event.ActionListener;
 public final class MockDeviceReader implements DeviceReader {
     @Override
     public String read() {
-        return "E001";
+        return "E001;B01;In";
     }
 
     public void onRead(ActionListener listener) {
