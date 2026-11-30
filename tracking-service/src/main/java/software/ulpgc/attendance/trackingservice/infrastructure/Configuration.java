@@ -3,9 +3,9 @@ package software.ulpgc.attendance.trackingservice.infrastructure;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 
-import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
 
 public final class Configuration {
     private final String brokerUrl;
@@ -21,16 +21,14 @@ public final class Configuration {
     }
 
     public static Configuration load(String fileName) {
-        try {
-            JsonObject json = JsonParser.parseString(Files.readString(Path.of(fileName))).getAsJsonObject();
-            return new Configuration(
-                    json.get("broker-url").getAsString(),
-                    json.get("broker-topic").getAsString(),
-                    json.get("employee-service-url").getAsString(),
-                    json.get("building-service-url").getAsString());
-        } catch (IOException e) {
-            throw new IllegalStateException("No se ha podido leer el fichero de configuración " + fileName, e);
-        }
+        InputStream resource = Configuration.class.getResourceAsStream("/" + fileName);
+        if (resource == null) throw new IllegalStateException("No se ha encontrado el fichero de configuración " + fileName);
+        JsonObject json = JsonParser.parseReader(new InputStreamReader(resource, StandardCharsets.UTF_8)).getAsJsonObject();
+        return new Configuration(
+                json.get("broker-url").getAsString(),
+                json.get("broker-topic").getAsString(),
+                json.get("employee-service-url").getAsString(),
+                json.get("building-service-url").getAsString());
     }
 
     public String brokerUrl() {
