@@ -4,9 +4,9 @@ import software.ulpgc.attendance.trackingservice.architecture.ports.out.EventPub
 import software.ulpgc.attendance.trackingservice.architecture.ports.processing.TrackingEventDeserializer;
 import software.ulpgc.attendance.trackingservice.architecture.usecases.RegisterPresenceUseCase;
 import software.ulpgc.attendance.trackingservice.architecture.usecases.UseCase;
-import software.ulpgc.attendance.trackingservice.infrastructure.mock.MockDeviceReader;
-import software.ulpgc.attendance.trackingservice.infrastructure.mock.MockEventPublisher;
-import software.ulpgc.attendance.trackingservice.infrastructure.qr.QrTrackingEventDeserializer;
+import software.ulpgc.attendance.trackingservice.infrastructure.adapters.mock.MockDeviceReader;
+import software.ulpgc.attendance.trackingservice.infrastructure.adapters.mock.MockEventPublisher;
+import software.ulpgc.attendance.trackingservice.infrastructure.adapters.qr.QrTrackingEventDeserializer;
 
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;

@@ -1,4 +1,4 @@
-package software.ulpgc.attendance.trackingservice.infrastructure.mock;
+package software.ulpgc.attendance.trackingservice.infrastructure.adapters.mock;
 
 import software.ulpgc.attendance.trackingservice.architecture.model.TrackingEvent;
 import software.ulpgc.attendance.trackingservice.architecture.ports.processing.TrackingEventDeserializer;

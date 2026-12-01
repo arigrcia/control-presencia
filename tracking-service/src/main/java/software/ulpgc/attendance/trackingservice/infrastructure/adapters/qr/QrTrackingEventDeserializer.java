@@ -1,4 +1,4 @@
-package software.ulpgc.attendance.trackingservice.infrastructure.qr;
+package software.ulpgc.attendance.trackingservice.infrastructure.adapters.qr;
 
 import software.ulpgc.attendance.trackingservice.architecture.model.TrackingEvent;
 import software.ulpgc.attendance.trackingservice.architecture.ports.processing.TrackingEventDeserializer;

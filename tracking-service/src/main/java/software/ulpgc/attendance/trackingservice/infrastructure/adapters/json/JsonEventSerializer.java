@@ -1,4 +1,4 @@
-package software.ulpgc.attendance.trackingservice.infrastructure.json;
+package software.ulpgc.attendance.trackingservice.infrastructure.adapters.json;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;

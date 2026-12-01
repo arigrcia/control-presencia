@@ -3,7 +3,7 @@ package tests;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import software.ulpgc.attendance.trackingservice.architecture.model.TrackingEvent;
-import software.ulpgc.attendance.trackingservice.infrastructure.json.JsonEventSerializer;
+import software.ulpgc.attendance.trackingservice.infrastructure.adapters.json.JsonEventSerializer;
 
 import java.time.Instant;
 
