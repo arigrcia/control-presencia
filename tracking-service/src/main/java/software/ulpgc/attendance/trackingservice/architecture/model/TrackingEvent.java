@@ -2,13 +2,14 @@ package software.ulpgc.attendance.trackingservice.architecture.model;
 
 import java.time.Instant;
 
-public record TrackingEvent(Instant ts, String building, String employee, Type type) implements Event {
+public record TrackingEvent(Instant ts, String ss, String building, String employee, Type type) implements Event {
 
     public TrackingEvent {
-        if (ts == null) throw new IllegalArgumentException("El fichaje necesita la fecha y hora");
-        if (isBlank(building)) throw new IllegalArgumentException("El fichaje necesita el edificio");
-        if (isBlank(employee)) throw new IllegalArgumentException("El fichaje necesita el empleado");
-        if (type == null) throw new IllegalArgumentException("El fichaje necesita el tipo In u Out");
+        if (ts == null) throw new IllegalArgumentException("Tracking event requires a timestamp");
+        if (isBlank(ss)) throw new IllegalArgumentException("Tracking event requires a source system");
+        if (isBlank(building)) throw new IllegalArgumentException("Tracking event requires a building");
+        if (isBlank(employee)) throw new IllegalArgumentException("Tracking event requires an employee");
+        if (type == null) throw new IllegalArgumentException("Tracking event requires a type In or Out");
     }
 
     private static boolean isBlank(String value) {

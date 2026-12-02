@@ -9,29 +9,31 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 public class QrTrackingEventDeserializerTest {
+    private final QrTrackingEventDeserializer deserializer = new QrTrackingEventDeserializer("qr-reader-01");
 
     @Test
-    @DisplayName("Debe crear un fichaje a partir del texto del QR")
+    @DisplayName("Should create a tracking event from QR text")
     void shouldDeserializeEmployeeBuildingAndType() {
-        TrackingEvent event = new QrTrackingEventDeserializer().deserialize("E001;B01;In");
+        TrackingEvent event = deserializer.deserialize("E001;B01;In");
 
         assertThat(event.employee()).isEqualTo("E001");
         assertThat(event.building()).isEqualTo("B01");
         assertThat(event.type()).isEqualTo(TrackingEvent.Type.In);
+        assertThat(event.ss()).isEqualTo("qr-reader-01");
         assertThat(event.ts()).isNotNull();
     }
 
     @Test
-    @DisplayName("Debe rechazar un QR sin empleado")
+    @DisplayName("Should reject QR text without employee")
     void shouldRejectQrWithoutEmployee() {
-        assertThatThrownBy(() -> new QrTrackingEventDeserializer().deserialize(";B01;In"))
+        assertThatThrownBy(() -> deserializer.deserialize(";B01;In"))
                 .isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
-    @DisplayName("Debe rechazar un QR al que le faltan campos")
+    @DisplayName("Should reject QR text with missing fields")
     void shouldRejectQrWithMissingFields() {
-        assertThatThrownBy(() -> new QrTrackingEventDeserializer().deserialize("E001;B01"))
+        assertThatThrownBy(() -> deserializer.deserialize("E001;B01"))
                 .isInstanceOf(IllegalArgumentException.class);
     }
 }
