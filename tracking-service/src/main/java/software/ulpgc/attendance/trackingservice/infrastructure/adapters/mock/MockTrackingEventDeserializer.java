@@ -8,6 +8,6 @@ import java.time.Instant;
 public final class MockTrackingEventDeserializer implements TrackingEventDeserializer {
     @Override
     public TrackingEvent deserialize(String input) {
-        return new TrackingEvent(Instant.now(), "B01", input, TrackingEvent.Type.In);
+        return new TrackingEvent(Instant.now(), "mock-device", "B01", input, TrackingEvent.Type.In);
     }
 }

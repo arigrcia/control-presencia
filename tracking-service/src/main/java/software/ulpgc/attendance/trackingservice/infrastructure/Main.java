@@ -18,7 +18,7 @@ public final class Main {
     static void main() {
         Configuration configuration = Configuration.load("configuration.json");
         MockDeviceReader reader = new MockDeviceReader();
-        TrackingEventDeserializer deserializer = new QrTrackingEventDeserializer();
+        TrackingEventDeserializer deserializer = new QrTrackingEventDeserializer("qr-reader-01");
         EventPublisher publisher = new LoggingEventPublisher(
                 new ActiveMqEventPublisher(configuration.brokerUrl(), configuration.brokerTopic(), new JsonEventSerializer()));
         UseCase registerPresence = new RegisterPresenceUseCase(reader, deserializer, publisher);
