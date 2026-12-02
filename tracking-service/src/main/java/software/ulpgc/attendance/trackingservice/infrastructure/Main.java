@@ -6,6 +6,7 @@ import software.ulpgc.attendance.trackingservice.architecture.usecases.RegisterP
 import software.ulpgc.attendance.trackingservice.architecture.usecases.UseCase;
 import software.ulpgc.attendance.trackingservice.infrastructure.adapters.activemq.ActiveMqEventPublisher;
 import software.ulpgc.attendance.trackingservice.infrastructure.adapters.json.JsonEventSerializer;
+import software.ulpgc.attendance.trackingservice.infrastructure.adapters.logging.LoggingEventPublisher;
 import software.ulpgc.attendance.trackingservice.infrastructure.adapters.mock.MockDeviceReader;
 import software.ulpgc.attendance.trackingservice.infrastructure.adapters.qr.QrTrackingEventDeserializer;
 
@@ -18,7 +19,8 @@ public final class Main {
         Configuration configuration = Configuration.load("configuration.json");
         MockDeviceReader reader = new MockDeviceReader();
         TrackingEventDeserializer deserializer = new QrTrackingEventDeserializer();
-        EventPublisher publisher = new ActiveMqEventPublisher(configuration.brokerUrl(), configuration.brokerTopic(), new JsonEventSerializer());
+        EventPublisher publisher = new LoggingEventPublisher(
+                new ActiveMqEventPublisher(configuration.brokerUrl(), configuration.brokerTopic(), new JsonEventSerializer()));
         UseCase registerPresence = new RegisterPresenceUseCase(reader, deserializer, publisher);
         reader.onRead(new ActionListener() {
             @Override
