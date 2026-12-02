@@ -9,7 +9,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 public class ConfigurationTest {
 
     @Test
-    @DisplayName("Debe leer la dirección y el tópico del broker del fichero de configuración")
+    @DisplayName("Should load broker url and topic from configuration file")
     void shouldLoadBrokerUrlAndTopic() {
         Configuration configuration = Configuration.load("configuration.json");
 
@@ -18,7 +18,7 @@ public class ConfigurationTest {
     }
 
     @Test
-    @DisplayName("Debe leer las direcciones de los servicios de empleados y edificios")
+    @DisplayName("Should load employee and building service urls")
     void shouldLoadServiceUrls() {
         Configuration configuration = Configuration.load("configuration.json");
 

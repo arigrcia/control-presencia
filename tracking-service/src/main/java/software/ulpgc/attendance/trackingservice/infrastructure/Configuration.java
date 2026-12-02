@@ -22,7 +22,7 @@ public final class Configuration {
 
     public static Configuration load(String fileName) {
         InputStream resource = Configuration.class.getResourceAsStream("/" + fileName);
-        if (resource == null) throw new IllegalStateException("No se ha encontrado el fichero de configuración " + fileName);
+        if (resource == null) throw new IllegalStateException("Configuration file not found: " + fileName);
         JsonObject json = JsonParser.parseReader(new InputStreamReader(resource, StandardCharsets.UTF_8)).getAsJsonObject();
         return new Configuration(
                 json.get("broker-url").getAsString(),

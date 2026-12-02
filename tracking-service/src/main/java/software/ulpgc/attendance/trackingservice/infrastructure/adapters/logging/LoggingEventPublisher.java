@@ -12,7 +12,7 @@ public final class LoggingEventPublisher implements EventPublisher {
 
     @Override
     public void publish(Event event) {
-        System.out.println("Publicando evento: " + event);
+        System.out.println("Publishing event: " + event);
         publisher.publish(event);
     }
 }

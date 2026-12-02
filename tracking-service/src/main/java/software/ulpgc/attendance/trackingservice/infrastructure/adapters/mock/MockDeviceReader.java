@@ -19,11 +19,11 @@ public final class MockDeviceReader implements DeviceReader {
     }
 
     private static void showWindow(ActionListener listener) {
-        JFrame frame = new JFrame("Lector de fichajes");
+        JFrame frame = new JFrame("Tracking device");
         frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         frame.setSize(300, 200);
         frame.setLayout(new FlowLayout());
-        JButton button = new JButton("Fichar");
+        JButton button = new JButton("Clock in");
         button.addActionListener(listener);
         frame.add(button);
         frame.setLocationRelativeTo(null);

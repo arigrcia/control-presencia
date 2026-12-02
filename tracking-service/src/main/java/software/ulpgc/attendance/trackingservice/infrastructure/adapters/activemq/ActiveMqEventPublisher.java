@@ -22,7 +22,7 @@ public final class ActiveMqEventPublisher implements EventPublisher {
             this.producer = session.createProducer(session.createTopic(topicName));
             this.serializer = serializer;
         } catch (JMSException e) {
-            throw new IllegalStateException("No se ha podido conectar con el broker " + brokerUrl, e);
+            throw new IllegalStateException("Could not connect to broker " + brokerUrl, e);
         }
     }
 
@@ -31,7 +31,7 @@ public final class ActiveMqEventPublisher implements EventPublisher {
         try {
             producer.send(session.createTextMessage(serializer.serialize(event)));
         } catch (JMSException e) {
-            throw new IllegalStateException("No se ha podido publicar el evento en el broker", e);
+            throw new IllegalStateException("Could not publish event to broker", e);
         }
     }
 }
