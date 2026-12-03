@@ -26,6 +26,7 @@ public final class DatalakeEventStore implements EventStore {
     public void store(String event) {
         Path file = fileOf(dateOf(event));
         try {
+            Files.createDirectories(file.getParent());
             Files.writeString(file, event + "\n", StandardOpenOption.CREATE, StandardOpenOption.APPEND);
         } catch (IOException e) {
             throw new UncheckedIOException("Could not store event in " + file, e);
