@@ -22,7 +22,7 @@ public final class Main {
         EventPublisher publisher = new LoggingEventPublisher(
                 new ActiveMqEventPublisher(configuration.brokerUrl(), configuration.brokerTopic(), new JsonEventSerializer()));
         UseCase registerPresence = new RegisterPresenceUseCase(reader, deserializer, publisher);
-        reader.onRead(new ActionListener() {
+        reader.listen(new ActionListener() {
             @Override
             public void actionPerformed(ActionEvent e) {
                 registerPresence.execute();

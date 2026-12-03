@@ -14,7 +14,7 @@ public final class MockDeviceReader implements DeviceReader {
         return "E001;B01;In";
     }
 
-    public void onRead(ActionListener listener) {
+    public void listen(ActionListener listener) {
         SwingUtilities.invokeLater(() -> showWindow(listener));
     }
 
