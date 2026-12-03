@@ -1,0 +1,6 @@
+{
+  "broker-url": "tcp://localhost:61616",
+  "broker-topic": "attendance.tracking-events",
+  "client-id": "event-store",
+  "datalake-path": "datalake/in"
+}
