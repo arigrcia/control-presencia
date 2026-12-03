@@ -26,7 +26,8 @@ bin/
 .env
 
 ### Runtime data (event datalake, local databases) ###
-datalake/
+/datalake/
+/event-store/datalake/
 data/
 *.db
 
