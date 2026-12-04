@@ -5,3 +5,12 @@ services:
     ports:
       - "61616:61616"
       - "8161:8161"
+
+  event-store:
+    build: ./event-store
+    container_name: attendance-event-store
+    depends_on:
+      - activemq
+    restart: on-failure
+    volumes:
+      - ./datalake:/app/datalake
