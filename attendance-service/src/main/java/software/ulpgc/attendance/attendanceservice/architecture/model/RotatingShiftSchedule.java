@@ -14,7 +14,7 @@ public record RotatingShiftSchedule(LocalDate cycleStart, List<Optional<TimeSlot
 
     @Override
     public List<WorkPeriod> calculatePeriods(LocalDate date) {
-        int index = (int) (ChronoUnit.DAYS.between(cycleStart, date) % cycle.size());
+        int index = (int) Math.floorMod(ChronoUnit.DAYS.between(cycleStart, date), cycle.size());
         return cycle.get(index)
                 .map(slot -> List.of(WorkPeriod.of(date, slot)))
                 .orElse(List.of());
