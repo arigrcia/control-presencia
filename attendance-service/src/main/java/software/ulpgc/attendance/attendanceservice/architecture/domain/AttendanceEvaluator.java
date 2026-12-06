@@ -13,9 +13,9 @@ import software.ulpgc.attendance.attendanceservice.architecture.model.WorkSessio
 import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Stream;
 
 public final class AttendanceEvaluator {
     private final Duration tolerance;
@@ -28,25 +28,33 @@ public final class AttendanceEvaluator {
     public DailyEvaluation evaluate(EmployeeId employee, LocalDate date, Schedule schedule, List<ClockEvent> events) {
         List<WorkPeriod> periods = schedule.calculatePeriods(date);
         WorkSessions workSessions = WorkSessions.from(events);
-        List<Incident> incidents = new ArrayList<>();
-        for (WorkPeriod period : periods) {
-            boolean attended = false;
-            for (WorkSession session : workSessions.sessions()) {
-                if (overlaps(period, session)) {
-                    attended = true;
-                    if (session.clockIn().isAfter(period.start().plus(tolerance)))
-                        incidents.add(new Incident(IncidentType.LateArrival, session.clockIn()));
-                    if (session.clockOut().isBefore(period.end().minus(tolerance)))
-                        incidents.add(new Incident(IncidentType.EarlyDeparture, session.clockOut()));
-                }
-            }
-            if (!attended && !isOpenDuring(workSessions.unclosedClockIn(), period))
-                incidents.add(new Incident(IncidentType.Absence, period.start()));
-        }
-        workSessions.unclosedClockIn()
-                .ifPresent(clockIn -> incidents.add(new Incident(IncidentType.MissingClockOut, clockIn)));
+        List<Incident> incidents = Stream.concat(
+                        periods.stream().flatMap(period -> evaluatePeriod(period, workSessions)),
+                        workSessions.unclosedClockIn().map(clockIn -> new Incident(IncidentType.MissingClockOut, clockIn)).stream())
+                .toList();
         return new DailyEvaluation(employee, date, determineStatus(periods, events),
                 calculateExpectedTime(periods), workSessions.calculateWorkedTime(), incidents);
+    }
+
+    private Stream<Incident> evaluatePeriod(WorkPeriod period, WorkSessions workSessions) {
+        List<WorkSession> attendedSessions = workSessions.sessions().stream()
+                .filter(session -> overlaps(period, session))
+                .toList();
+        if (attendedSessions.isEmpty())
+            return isOpenDuring(workSessions.unclosedClockIn(), period)
+                    ? Stream.empty()
+                    : Stream.of(new Incident(IncidentType.Absence, period.start()));
+        return attendedSessions.stream().flatMap(session -> evaluateSession(period, session));
+    }
+
+    private Stream<Incident> evaluateSession(WorkPeriod period, WorkSession session) {
+        Stream<Incident> lateArrival = session.clockIn().isAfter(period.start().plus(tolerance))
+                ? Stream.of(new Incident(IncidentType.LateArrival, session.clockIn()))
+                : Stream.empty();
+        Stream<Incident> earlyDeparture = session.clockOut().isBefore(period.end().minus(tolerance))
+                ? Stream.of(new Incident(IncidentType.EarlyDeparture, session.clockOut()))
+                : Stream.empty();
+        return Stream.concat(lateArrival, earlyDeparture);
     }
 
     private static boolean overlaps(WorkPeriod period, WorkSession session) {
@@ -54,7 +62,7 @@ public final class AttendanceEvaluator {
     }
 
     private static boolean isOpenDuring(Optional<LocalDateTime> unclosedClockIn, WorkPeriod period) {
-        return unclosedClockIn.isPresent() && unclosedClockIn.get().isBefore(period.end());
+        return unclosedClockIn.filter(clockIn -> clockIn.isBefore(period.end())).isPresent();
     }
 
     private static DayStatus determineStatus(List<WorkPeriod> periods, List<ClockEvent> events) {
@@ -63,8 +71,8 @@ public final class AttendanceEvaluator {
     }
 
     private static Duration calculateExpectedTime(List<WorkPeriod> periods) {
-        Duration total = Duration.ZERO;
-        for (WorkPeriod period : periods) total = total.plus(period.duration());
-        return total;
+        return periods.stream()
+                .map(WorkPeriod::duration)
+                .reduce(Duration.ZERO, Duration::plus);
     }
 }
