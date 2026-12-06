@@ -12,8 +12,10 @@ import software.ulpgc.attendance.attendanceservice.architecture.model.WorkSessio
 
 import java.time.Duration;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 public final class AttendanceEvaluator {
     private final Duration tolerance;
@@ -28,21 +30,31 @@ public final class AttendanceEvaluator {
         WorkSessions workSessions = WorkSessions.from(events);
         List<Incident> incidents = new ArrayList<>();
         for (WorkPeriod period : periods) {
+            boolean attended = false;
             for (WorkSession session : workSessions.sessions()) {
                 if (overlaps(period, session)) {
+                    attended = true;
                     if (session.clockIn().isAfter(period.start().plus(tolerance)))
                         incidents.add(new Incident(IncidentType.LateArrival, session.clockIn()));
                     if (session.clockOut().isBefore(period.end().minus(tolerance)))
                         incidents.add(new Incident(IncidentType.EarlyDeparture, session.clockOut()));
                 }
             }
+            if (!attended && !isOpenDuring(workSessions.unclosedClockIn(), period))
+                incidents.add(new Incident(IncidentType.Absence, period.start()));
         }
+        workSessions.unclosedClockIn()
+                .ifPresent(clockIn -> incidents.add(new Incident(IncidentType.MissingClockOut, clockIn)));
         return new DailyEvaluation(employee, date, determineStatus(periods, events),
                 calculateExpectedTime(periods), workSessions.calculateWorkedTime(), incidents);
     }
 
     private static boolean overlaps(WorkPeriod period, WorkSession session) {
         return session.clockIn().isBefore(period.end()) && session.clockOut().isAfter(period.start());
+    }
+
+    private static boolean isOpenDuring(Optional<LocalDateTime> unclosedClockIn, WorkPeriod period) {
+        return unclosedClockIn.isPresent() && unclosedClockIn.get().isBefore(period.end());
     }
 
     private static DayStatus determineStatus(List<WorkPeriod> periods, List<ClockEvent> events) {
