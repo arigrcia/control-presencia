@@ -10,6 +10,7 @@ import software.ulpgc.attendance.attendanceservice.architecture.model.DayStatus;
 import software.ulpgc.attendance.attendanceservice.architecture.model.EmployeeId;
 import software.ulpgc.attendance.attendanceservice.architecture.model.Incident;
 import software.ulpgc.attendance.attendanceservice.architecture.model.IncidentType;
+import software.ulpgc.attendance.attendanceservice.architecture.model.SplitSchedule;
 import software.ulpgc.attendance.attendanceservice.architecture.model.TimeSlot;
 
 import java.time.DayOfWeek;
@@ -87,5 +88,40 @@ public class AttendanceEvaluatorTest {
                 event(MONDAY, 8, 3, ClockEvent.Type.In), event(MONDAY, 15, 0, ClockEvent.Type.Out));
 
         assertThat(evaluation.hasIncidents()).isFalse();
+    }
+
+    @Test
+    @DisplayName("Flags an absence on a working day without clock events")
+    void flags_absence_without_clock_events() {
+        DailyEvaluation evaluation = evaluateMonday();
+
+        assertThat(evaluation.status()).isEqualTo(DayStatus.Absent);
+        assertThat(evaluation.incidents()).containsExactly(
+                new Incident(IncidentType.Absence, LocalDateTime.of(2026, 12, 7, 8, 0)));
+    }
+
+    @Test
+    @DisplayName("Flags a missing clock out instead of an absence")
+    void flags_missing_clock_out() {
+        DailyEvaluation evaluation = evaluateMonday(event(MONDAY, 8, 0, ClockEvent.Type.In));
+
+        assertThat(evaluation.status()).isEqualTo(DayStatus.Present);
+        assertThat(evaluation.incidents()).containsExactly(
+                new Incident(IncidentType.MissingClockOut, LocalDateTime.of(2026, 12, 7, 8, 0)));
+    }
+
+    @Test
+    @DisplayName("Flags the afternoon absence of a split day")
+    void flags_afternoon_absence_of_split_day() {
+        SplitSchedule restaurant = new SplitSchedule(
+                new TimeSlot(LocalTime.of(10, 0), LocalTime.of(14, 0)),
+                new TimeSlot(LocalTime.of(19, 0), LocalTime.of(23, 0)),
+                EnumSet.allOf(DayOfWeek.class));
+
+        DailyEvaluation evaluation = evaluator.evaluate(EMPLOYEE, MONDAY, restaurant, List.of(
+                event(MONDAY, 10, 0, ClockEvent.Type.In), event(MONDAY, 14, 0, ClockEvent.Type.Out)));
+
+        assertThat(evaluation.incidents()).containsExactly(
+                new Incident(IncidentType.Absence, LocalDateTime.of(2026, 12, 7, 19, 0)));
     }
 }
