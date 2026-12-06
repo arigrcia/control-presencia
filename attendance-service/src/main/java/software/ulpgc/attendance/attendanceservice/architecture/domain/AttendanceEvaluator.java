@@ -30,9 +30,9 @@ public final class AttendanceEvaluator {
         for (WorkPeriod period : periods) {
             for (WorkSession session : workSessions.sessions()) {
                 if (overlaps(period, session)) {
-                    if (session.clockIn().isAfter(period.start()))
+                    if (session.clockIn().isAfter(period.start().plus(tolerance)))
                         incidents.add(new Incident(IncidentType.LateArrival, session.clockIn()));
-                    if (session.clockOut().isBefore(period.end()))
+                    if (session.clockOut().isBefore(period.end().minus(tolerance)))
                         incidents.add(new Incident(IncidentType.EarlyDeparture, session.clockOut()));
                 }
             }
