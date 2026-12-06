@@ -26,7 +26,7 @@ public record WorkSessions(List<WorkSession> sessions, Optional<LocalDateTime> u
                 openClockIn = null;
             }
         }
-        return new WorkSessions(sessions, Optional.empty());
+        return new WorkSessions(sessions, Optional.ofNullable(openClockIn));
     }
 
     public Duration calculateWorkedTime() {
