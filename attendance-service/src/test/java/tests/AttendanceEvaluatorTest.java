@@ -8,8 +8,10 @@ import software.ulpgc.attendance.attendanceservice.architecture.model.Continuous
 import software.ulpgc.attendance.attendanceservice.architecture.model.DailyEvaluation;
 import software.ulpgc.attendance.attendanceservice.architecture.model.DayStatus;
 import software.ulpgc.attendance.attendanceservice.architecture.model.EmployeeId;
+import software.ulpgc.attendance.attendanceservice.architecture.model.Holiday;
 import software.ulpgc.attendance.attendanceservice.architecture.model.Incident;
 import software.ulpgc.attendance.attendanceservice.architecture.model.IncidentType;
+import software.ulpgc.attendance.attendanceservice.architecture.model.Justification;
 import software.ulpgc.attendance.attendanceservice.architecture.model.SplitSchedule;
 import software.ulpgc.attendance.attendanceservice.architecture.model.TimeSlot;
 
@@ -123,5 +125,44 @@ public class AttendanceEvaluatorTest {
 
         assertThat(evaluation.incidents()).containsExactly(
                 new Incident(IncidentType.Absence, LocalDateTime.of(2026, 12, 7, 19, 0)));
+    }
+
+    @Test
+    @DisplayName("Marks a holiday without expected time or incidents")
+    void marks_holiday_without_incidents() {
+        LocalDate holiday = LocalDate.of(2026, 12, 8);
+        AttendanceEvaluator evaluator = new AttendanceEvaluator(Duration.ofMinutes(5),
+                List.of(new Holiday(holiday, "Immaculate Conception")));
+
+        DailyEvaluation evaluation = evaluator.evaluate(EMPLOYEE, holiday, OFFICE, List.of());
+
+        assertThat(evaluation.status()).isEqualTo(DayStatus.Holiday);
+        assertThat(evaluation.expectedTime()).isEqualTo(Duration.ZERO);
+        assertThat(evaluation.hasIncidents()).isFalse();
+    }
+
+    @Test
+    @DisplayName("Marks the incidents of a justified day as justified")
+    void marks_incidents_of_justified_day() {
+        Justification justification = new Justification(EMPLOYEE, MONDAY, "Medical appointment");
+
+        DailyEvaluation evaluation = evaluator.evaluate(EMPLOYEE, MONDAY, OFFICE, List.of(
+                        event(MONDAY, 10, 0, ClockEvent.Type.In), event(MONDAY, 15, 0, ClockEvent.Type.Out)),
+                List.of(justification));
+
+        assertThat(evaluation.incidents()).containsExactly(
+                new Incident(IncidentType.LateArrival, LocalDateTime.of(2026, 12, 7, 10, 0), true));
+    }
+
+    @Test
+    @DisplayName("Ignores a justification of another employee")
+    void ignores_justification_of_another_employee() {
+        Justification justification = new Justification(new EmployeeId("E002"), MONDAY, "Medical appointment");
+
+        DailyEvaluation evaluation = evaluator.evaluate(EMPLOYEE, MONDAY, OFFICE, List.of(),
+                List.of(justification));
+
+        assertThat(evaluation.incidents()).containsExactly(
+                new Incident(IncidentType.Absence, LocalDateTime.of(2026, 12, 7, 8, 0)));
     }
 }
