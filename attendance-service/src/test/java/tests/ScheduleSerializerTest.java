@@ -1,0 +1,61 @@
+package tests;
+
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import software.ulpgc.attendance.attendanceservice.architecture.model.ContinuousSchedule;
+import software.ulpgc.attendance.attendanceservice.architecture.model.OnCallSchedule;
+import software.ulpgc.attendance.attendanceservice.architecture.model.RotatingShiftSchedule;
+import software.ulpgc.attendance.attendanceservice.architecture.model.Schedule;
+import software.ulpgc.attendance.attendanceservice.architecture.model.SplitSchedule;
+import software.ulpgc.attendance.attendanceservice.architecture.model.TimeSlot;
+import software.ulpgc.attendance.attendanceservice.infrastructure.adapters.postgres.ScheduleSerializer;
+
+import java.time.DayOfWeek;
+import java.time.Duration;
+import java.time.LocalDate;
+import java.time.LocalTime;
+import java.util.EnumSet;
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+public class ScheduleSerializerTest {
+    private static final TimeSlot MORNING = new TimeSlot(LocalTime.of(8, 0), LocalTime.of(15, 0));
+    private static final TimeSlot NIGHT = new TimeSlot(LocalTime.of(22, 0), LocalTime.of(6, 0));
+    private final ScheduleSerializer serializer = new ScheduleSerializer();
+
+    private void assertRoundTrip(Schedule schedule) {
+        assertThat(serializer.deserialize(serializer.serialize(schedule))).isEqualTo(schedule);
+    }
+
+    @Test
+    @DisplayName("Serializes and deserializes a continuous schedule")
+    void round_trips_continuous_schedule() {
+        assertRoundTrip(new ContinuousSchedule(MORNING, EnumSet.range(DayOfWeek.MONDAY, DayOfWeek.FRIDAY)));
+    }
+
+    @Test
+    @DisplayName("Serializes and deserializes a split schedule")
+    void round_trips_split_schedule() {
+        assertRoundTrip(new SplitSchedule(
+                new TimeSlot(LocalTime.of(10, 0), LocalTime.of(14, 0)),
+                new TimeSlot(LocalTime.of(19, 0), LocalTime.of(23, 0)),
+                EnumSet.allOf(DayOfWeek.class)));
+    }
+
+    @Test
+    @DisplayName("Serializes and deserializes a rotating shift schedule with a day off")
+    void round_trips_rotating_shift_schedule() {
+        assertRoundTrip(new RotatingShiftSchedule(LocalDate.of(2026, 12, 1),
+                List.of(Optional.of(MORNING), Optional.of(NIGHT), Optional.empty())));
+    }
+
+    @Test
+    @DisplayName("Serializes and deserializes an on-call schedule")
+    void round_trips_on_call_schedule() {
+        assertRoundTrip(new OnCallSchedule(LocalTime.of(20, 0), Duration.ofHours(12),
+                Set.of(LocalDate.of(2026, 12, 24), LocalDate.of(2026, 12, 31))));
+    }
+}
