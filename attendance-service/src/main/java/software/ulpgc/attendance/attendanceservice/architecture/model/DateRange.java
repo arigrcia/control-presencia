@@ -10,6 +10,10 @@ public record DateRange(LocalDate start, LocalDate end) implements Iterable<Loca
         if (end.isBefore(start)) throw new IllegalArgumentException("Date range end cannot be before its start: " + start + " - " + end);
     }
 
+    public boolean contains(LocalDate date) {
+        return !date.isBefore(start) && !date.isAfter(end);
+    }
+
     @Override
     public Iterator<LocalDate> iterator() {
         return new Iterator<>() {
