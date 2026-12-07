@@ -8,13 +8,14 @@ public final class ClockEventPolicy {
 
     public void validate(List<ClockEvent> previousEvents, ClockEvent event) {
         if (previousEvents.isEmpty()) {
-            if (event.type() == ClockEvent.Type.Out) throw new IllegalArgumentException("Clock out without a previous clock in");
+            if (event.type() == ClockEvent.Type.Out)
+                throw new DomainException(ErrorCode.InconsistentClockEvent, "Clock out without a previous clock in");
             return;
         }
         ClockEvent lastEvent = previousEvents.getLast();
         if (!event.time().isAfter(lastEvent.time()))
-            throw new IllegalArgumentException("Clock event must be after the last one at " + lastEvent.time());
+            throw new DomainException(ErrorCode.InconsistentClockEvent, "Clock event must be after the last one at " + lastEvent.time());
         if (event.type() == lastEvent.type())
-            throw new IllegalArgumentException("Duplicate clock event of type " + event.type());
+            throw new DomainException(ErrorCode.DuplicateClockEvent, "Duplicate clock event of type " + event.type());
     }
 }

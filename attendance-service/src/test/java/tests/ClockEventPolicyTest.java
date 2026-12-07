@@ -3,6 +3,8 @@ package tests;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import software.ulpgc.attendance.attendanceservice.architecture.domain.ClockEventPolicy;
+import software.ulpgc.attendance.attendanceservice.architecture.domain.DomainException;
+import software.ulpgc.attendance.attendanceservice.architecture.domain.ErrorCode;
 import software.ulpgc.attendance.attendanceservice.architecture.model.ClockEvent;
 import software.ulpgc.attendance.attendanceservice.architecture.model.EmployeeId;
 
@@ -38,7 +40,8 @@ public class ClockEventPolicyTest {
     @DisplayName("Rejects a clock out without a previous clock in")
     void rejects_clock_out_without_clock_in() {
         assertThatThrownBy(() -> policy.validate(List.of(), event(15, 0, ClockEvent.Type.Out)))
-                .isInstanceOf(IllegalArgumentException.class)
+                .isInstanceOf(DomainException.class)
+                .hasFieldOrPropertyWithValue("code", ErrorCode.InconsistentClockEvent)
                 .hasMessageContaining("without a previous clock in");
     }
 
@@ -46,7 +49,8 @@ public class ClockEventPolicyTest {
     @DisplayName("Rejects a duplicate clock in")
     void rejects_duplicate_clock_in() {
         assertThatThrownBy(() -> policy.validate(List.of(MORNING_IN), event(8, 5, ClockEvent.Type.In)))
-                .isInstanceOf(IllegalArgumentException.class)
+                .isInstanceOf(DomainException.class)
+                .hasFieldOrPropertyWithValue("code", ErrorCode.DuplicateClockEvent)
                 .hasMessageContaining("Duplicate");
     }
 
@@ -54,7 +58,8 @@ public class ClockEventPolicyTest {
     @DisplayName("Rejects a clock event earlier than the last one")
     void rejects_event_earlier_than_last_one() {
         assertThatThrownBy(() -> policy.validate(List.of(MORNING_IN), event(7, 30, ClockEvent.Type.Out)))
-                .isInstanceOf(IllegalArgumentException.class)
+                .isInstanceOf(DomainException.class)
+                .hasFieldOrPropertyWithValue("code", ErrorCode.InconsistentClockEvent)
                 .hasMessageContaining("after the last one");
     }
 }
