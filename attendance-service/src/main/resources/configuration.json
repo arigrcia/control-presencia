@@ -1,0 +1,8 @@
+{
+  "broker-url": "tcp://localhost:61616",
+  "broker-topic": "attendance.tracking-events",
+  "client-id": "attendance-service",
+  "database-url": "jdbc:postgresql://localhost:5432/attendance",
+  "database-user": "attendance",
+  "time-zone": "Atlantic/Canary"
+}
