@@ -4,6 +4,7 @@ import software.ulpgc.attendance.attendanceservice.architecture.model.DateRange;
 import software.ulpgc.attendance.attendanceservice.architecture.model.EmployeeId;
 import software.ulpgc.attendance.attendanceservice.architecture.model.EmployeeSchedule;
 import software.ulpgc.attendance.attendanceservice.architecture.ports.out.EmployeeScheduleRepository;
+import software.ulpgc.attendance.attendanceservice.infrastructure.adapters.json.ScheduleSerializer;
 
 import javax.sql.DataSource;
 import java.sql.Connection;

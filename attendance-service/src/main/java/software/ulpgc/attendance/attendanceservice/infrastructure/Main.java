@@ -14,7 +14,7 @@ import software.ulpgc.attendance.attendanceservice.infrastructure.adapters.postg
 import software.ulpgc.attendance.attendanceservice.infrastructure.adapters.postgres.PostgresEmployeeRepository;
 import software.ulpgc.attendance.attendanceservice.infrastructure.adapters.postgres.PostgresEmployeeScheduleRepository;
 import software.ulpgc.attendance.attendanceservice.infrastructure.adapters.postgres.PostgresJustificationRepository;
-import software.ulpgc.attendance.attendanceservice.infrastructure.adapters.postgres.ScheduleSerializer;
+import software.ulpgc.attendance.attendanceservice.infrastructure.adapters.json.ScheduleSerializer;
 import software.ulpgc.attendance.attendanceservice.infrastructure.adapters.spark.AttendanceApi;
 import software.ulpgc.attendance.attendanceservice.infrastructure.adapters.spark.HttpStatusMapper;
 

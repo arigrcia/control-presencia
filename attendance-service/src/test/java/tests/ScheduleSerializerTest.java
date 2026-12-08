@@ -8,7 +8,7 @@ import software.ulpgc.attendance.attendanceservice.architecture.model.RotatingSh
 import software.ulpgc.attendance.attendanceservice.architecture.model.Schedule;
 import software.ulpgc.attendance.attendanceservice.architecture.model.SplitSchedule;
 import software.ulpgc.attendance.attendanceservice.architecture.model.TimeSlot;
-import software.ulpgc.attendance.attendanceservice.infrastructure.adapters.postgres.ScheduleSerializer;
+import software.ulpgc.attendance.attendanceservice.infrastructure.adapters.json.ScheduleSerializer;
 
 import java.time.DayOfWeek;
 import java.time.Duration;

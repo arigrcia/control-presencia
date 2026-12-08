@@ -1,4 +1,4 @@
-package software.ulpgc.attendance.attendanceservice.infrastructure.adapters.postgres;
+package software.ulpgc.attendance.attendanceservice.infrastructure.adapters.json;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
