@@ -4,5 +4,13 @@
   "client-id": "attendance-service",
   "database-url": "jdbc:postgresql://localhost:5432/attendance",
   "database-user": "attendance",
-  "time-zone": "Atlantic/Canary"
+  "time-zone": "Atlantic/Canary",
+  "api-port": 8080,
+  "tolerance-minutes": 5,
+  "holidays": [
+    {"date": "2026-12-08", "name": "Immaculate Conception"},
+    {"date": "2026-12-25", "name": "Christmas Day"},
+    {"date": "2027-01-01", "name": "New Year's Day"},
+    {"date": "2027-01-06", "name": "Epiphany"}
+  ]
 }

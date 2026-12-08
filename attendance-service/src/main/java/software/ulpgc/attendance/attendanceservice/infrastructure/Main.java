@@ -1,13 +1,22 @@
 package software.ulpgc.attendance.attendanceservice.infrastructure;
 
 import org.postgresql.ds.PGSimpleDataSource;
+import software.ulpgc.attendance.attendanceservice.architecture.domain.AttendanceEvaluator;
 import software.ulpgc.attendance.attendanceservice.architecture.domain.ClockEventPolicy;
+import software.ulpgc.attendance.attendanceservice.architecture.ports.out.EmployeeRepository;
+import software.ulpgc.attendance.attendanceservice.architecture.usecases.EvaluateDayUseCase;
 import software.ulpgc.attendance.attendanceservice.architecture.usecases.ListenClockEventsUseCase;
 import software.ulpgc.attendance.attendanceservice.architecture.usecases.RegisterClockEventUseCase;
 import software.ulpgc.attendance.attendanceservice.infrastructure.adapters.activemq.ActiveMqEventSubscriber;
+import software.ulpgc.attendance.attendanceservice.infrastructure.adapters.json.DailyEvaluationSerializer;
 import software.ulpgc.attendance.attendanceservice.infrastructure.adapters.json.JsonClockEventDeserializer;
 import software.ulpgc.attendance.attendanceservice.infrastructure.adapters.postgres.PostgresClockEventRepository;
 import software.ulpgc.attendance.attendanceservice.infrastructure.adapters.postgres.PostgresEmployeeRepository;
+import software.ulpgc.attendance.attendanceservice.infrastructure.adapters.postgres.PostgresEmployeeScheduleRepository;
+import software.ulpgc.attendance.attendanceservice.infrastructure.adapters.postgres.PostgresJustificationRepository;
+import software.ulpgc.attendance.attendanceservice.infrastructure.adapters.postgres.ScheduleSerializer;
+import software.ulpgc.attendance.attendanceservice.infrastructure.adapters.spark.AttendanceApi;
+import software.ulpgc.attendance.attendanceservice.infrastructure.adapters.spark.HttpStatusMapper;
 
 import javax.sql.DataSource;
 
@@ -16,13 +25,20 @@ public final class Main {
     static void main() {
         Configuration configuration = Configuration.load("configuration.json");
         DataSource dataSource = dataSourceOf(configuration);
-        RegisterClockEventUseCase registerClockEvent = new RegisterClockEventUseCase(
-                new PostgresEmployeeRepository(dataSource),
-                new PostgresClockEventRepository(dataSource),
-                new ClockEventPolicy());
+        EmployeeRepository employees = new PostgresEmployeeRepository(dataSource);
+        PostgresClockEventRepository clockEvents = new PostgresClockEventRepository(dataSource);
+        JsonClockEventDeserializer clockEventDeserializer = new JsonClockEventDeserializer(configuration.timeZone());
+        RegisterClockEventUseCase registerClockEvent = new RegisterClockEventUseCase(employees, clockEvents, new ClockEventPolicy());
+        EvaluateDayUseCase evaluateDay = new EvaluateDayUseCase(employees,
+                new PostgresEmployeeScheduleRepository(dataSource, new ScheduleSerializer()),
+                clockEvents,
+                new PostgresJustificationRepository(dataSource),
+                new AttendanceEvaluator(configuration.tolerance(), configuration.holidays()));
+        new AttendanceApi(configuration.apiPort(), registerClockEvent, evaluateDay, clockEventDeserializer,
+                new DailyEvaluationSerializer(), new HttpStatusMapper()).start();
         new ListenClockEventsUseCase(
                 new ActiveMqEventSubscriber(configuration.brokerUrl(), configuration.brokerTopic(), configuration.clientId()),
-                new JsonClockEventDeserializer(configuration.timeZone()),
+                clockEventDeserializer,
                 registerClockEvent).execute();
     }
 

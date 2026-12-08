@@ -1,12 +1,17 @@
 package software.ulpgc.attendance.attendanceservice.infrastructure;
 
+import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import software.ulpgc.attendance.attendanceservice.architecture.model.Holiday;
 
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
+import java.time.LocalDate;
 import java.time.ZoneId;
+import java.util.List;
 
 public final class Configuration {
     private static final String DATABASE_PASSWORD_VARIABLE = "POSTGRES_PASSWORD";
@@ -17,9 +22,13 @@ public final class Configuration {
     private final String databaseUser;
     private final String databasePassword;
     private final ZoneId timeZone;
+    private final int apiPort;
+    private final Duration tolerance;
+    private final List<Holiday> holidays;
 
     private Configuration(String brokerUrl, String brokerTopic, String clientId,
-                          String databaseUrl, String databaseUser, String databasePassword, ZoneId timeZone) {
+                          String databaseUrl, String databaseUser, String databasePassword, ZoneId timeZone,
+                          int apiPort, Duration tolerance, List<Holiday> holidays) {
         this.brokerUrl = brokerUrl;
         this.brokerTopic = brokerTopic;
         this.clientId = clientId;
@@ -27,6 +36,9 @@ public final class Configuration {
         this.databaseUser = databaseUser;
         this.databasePassword = databasePassword;
         this.timeZone = timeZone;
+        this.apiPort = apiPort;
+        this.tolerance = tolerance;
+        this.holidays = List.copyOf(holidays);
     }
 
     public static Configuration load(String fileName) {
@@ -40,7 +52,17 @@ public final class Configuration {
                 json.get("database-url").getAsString(),
                 json.get("database-user").getAsString(),
                 readDatabasePassword(),
-                ZoneId.of(json.get("time-zone").getAsString()));
+                ZoneId.of(json.get("time-zone").getAsString()),
+                json.get("api-port").getAsInt(),
+                Duration.ofMinutes(json.get("tolerance-minutes").getAsLong()),
+                holidaysFrom(json.getAsJsonArray("holidays")));
+    }
+
+    private static List<Holiday> holidaysFrom(JsonArray array) {
+        return array.asList().stream()
+                .map(element -> element.getAsJsonObject())
+                .map(holiday -> new Holiday(LocalDate.parse(holiday.get("date").getAsString()), holiday.get("name").getAsString()))
+                .toList();
     }
 
     private static String readDatabasePassword() {
@@ -76,5 +98,17 @@ public final class Configuration {
 
     public ZoneId timeZone() {
         return timeZone;
+    }
+
+    public int apiPort() {
+        return apiPort;
+    }
+
+    public Duration tolerance() {
+        return tolerance;
+    }
+
+    public List<Holiday> holidays() {
+        return holidays;
     }
 }
