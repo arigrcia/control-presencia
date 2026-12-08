@@ -9,6 +9,7 @@ import software.ulpgc.attendance.attendanceservice.architecture.model.ClockEvent
 import software.ulpgc.attendance.attendanceservice.architecture.model.EmployeeId;
 import software.ulpgc.attendance.attendanceservice.architecture.ports.processing.ClockEventDeserializer;
 
+import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 
@@ -25,7 +26,7 @@ public final class JsonClockEventDeserializer implements ClockEventDeserializer 
         return new ClockEvent(
                 new EmployeeId(field(object, "employee")),
                 field(object, "building"),
-                LocalDateTime.parse(field(object, "ts")),
+                LocalDateTime.ofInstant(Instant.parse(field(object, "ts")), zone),
                 ClockEvent.Type.valueOf(field(object, "type")));
     }
 
