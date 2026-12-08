@@ -29,5 +29,17 @@ services:
     volumes:
       - ./datalake:/app/datalake
 
+  attendance-service:
+    build: ./attendance-service
+    container_name: attendance-service
+    depends_on:
+      - activemq
+      - postgres
+    restart: on-failure
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    ports:
+      - "8080:8080"
+
 volumes:
   postgres-data:
