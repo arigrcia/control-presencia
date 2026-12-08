@@ -1,37 +1,58 @@
 package software.ulpgc.attendance.attendanceservice.infrastructure.adapters.spark;
 
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
+import com.google.gson.JsonParser;
 import software.ulpgc.attendance.attendanceservice.architecture.domain.DomainException;
+import software.ulpgc.attendance.attendanceservice.architecture.domain.ErrorCode;
 import software.ulpgc.attendance.attendanceservice.architecture.model.DailyEvaluation;
+import software.ulpgc.attendance.attendanceservice.architecture.model.DateRange;
 import software.ulpgc.attendance.attendanceservice.architecture.model.EmployeeId;
+import software.ulpgc.attendance.attendanceservice.architecture.model.EmployeeSchedule;
+import software.ulpgc.attendance.attendanceservice.architecture.model.Justification;
 import software.ulpgc.attendance.attendanceservice.architecture.ports.processing.ClockEventDeserializer;
+import software.ulpgc.attendance.attendanceservice.architecture.usecases.AddJustificationUseCase;
+import software.ulpgc.attendance.attendanceservice.architecture.usecases.AssignScheduleUseCase;
 import software.ulpgc.attendance.attendanceservice.architecture.usecases.EvaluateDayUseCase;
+import software.ulpgc.attendance.attendanceservice.architecture.usecases.EvaluatePeriodUseCase;
 import software.ulpgc.attendance.attendanceservice.architecture.usecases.RegisterClockEventUseCase;
 import software.ulpgc.attendance.attendanceservice.infrastructure.adapters.json.DailyEvaluationSerializer;
+import software.ulpgc.attendance.attendanceservice.infrastructure.adapters.json.ScheduleSerializer;
 import spark.Request;
 import spark.Response;
 import spark.Service;
 
 import java.time.DateTimeException;
 import java.time.LocalDate;
+import java.util.List;
 
 public final class AttendanceApi {
     private static final String JSON = "application/json";
     private final int port;
     private final RegisterClockEventUseCase registerClockEvent;
+    private final AssignScheduleUseCase assignSchedule;
+    private final AddJustificationUseCase addJustification;
     private final EvaluateDayUseCase evaluateDay;
+    private final EvaluatePeriodUseCase evaluatePeriod;
     private final ClockEventDeserializer clockEventDeserializer;
+    private final ScheduleSerializer scheduleSerializer;
     private final DailyEvaluationSerializer evaluationSerializer;
     private final HttpStatusMapper statusMapper;
 
-    public AttendanceApi(int port, RegisterClockEventUseCase registerClockEvent, EvaluateDayUseCase evaluateDay,
-                         ClockEventDeserializer clockEventDeserializer, DailyEvaluationSerializer evaluationSerializer,
+    public AttendanceApi(int port, RegisterClockEventUseCase registerClockEvent, AssignScheduleUseCase assignSchedule,
+                         AddJustificationUseCase addJustification, EvaluateDayUseCase evaluateDay,
+                         EvaluatePeriodUseCase evaluatePeriod, ClockEventDeserializer clockEventDeserializer,
+                         ScheduleSerializer scheduleSerializer, DailyEvaluationSerializer evaluationSerializer,
                          HttpStatusMapper statusMapper) {
         this.port = port;
         this.registerClockEvent = registerClockEvent;
+        this.assignSchedule = assignSchedule;
+        this.addJustification = addJustification;
         this.evaluateDay = evaluateDay;
+        this.evaluatePeriod = evaluatePeriod;
         this.clockEventDeserializer = clockEventDeserializer;
+        this.scheduleSerializer = scheduleSerializer;
         this.evaluationSerializer = evaluationSerializer;
         this.statusMapper = statusMapper;
     }
@@ -39,7 +60,10 @@ public final class AttendanceApi {
     public void start() {
         Service http = Service.ignite().port(port);
         http.post("/clock-events", this::postClockEvent);
+        http.post("/employees/:employee/schedules", this::postSchedule);
+        http.post("/employees/:employee/justifications", this::postJustification);
         http.get("/employees/:employee/evaluations/:date", this::getEvaluation);
+        http.get("/employees/:employee/evaluations", this::getEvaluations);
         http.exception(DomainException.class, (exception, request, response) ->
                 reject(response, statusMapper.statusOf(exception.code()), exception.code().name(), exception.getMessage()));
         http.exception(IllegalArgumentException.class, (exception, request, response) ->
@@ -52,16 +76,71 @@ public final class AttendanceApi {
 
     private String postClockEvent(Request request, Response response) {
         registerClockEvent.execute(clockEventDeserializer.deserialize(request.body()));
-        response.status(201);
-        response.type(JSON);
-        return "{\"status\":\"registered\"}";
+        return created(response);
+    }
+
+    private String postSchedule(Request request, Response response) {
+        JsonObject body = bodyOf(request);
+        assignSchedule.execute(new EmployeeSchedule(
+                employeeOf(request),
+                scheduleSerializer.deserialize(requiredField(body, "schedule").toString()),
+                new DateRange(LocalDate.parse(requiredField(body, "start").getAsString()),
+                        LocalDate.parse(requiredField(body, "end").getAsString()))));
+        return created(response);
+    }
+
+    private String postJustification(Request request, Response response) {
+        JsonObject body = bodyOf(request);
+        addJustification.execute(new Justification(
+                employeeOf(request),
+                LocalDate.parse(requiredField(body, "date").getAsString()),
+                requiredField(body, "reason").getAsString()));
+        return created(response);
     }
 
     private String getEvaluation(Request request, Response response) {
-        DailyEvaluation evaluation = evaluateDay.execute(
-                new EmployeeId(request.params(":employee")), LocalDate.parse(request.params(":date")));
+        DailyEvaluation evaluation = evaluateDay.execute(employeeOf(request), LocalDate.parse(request.params(":date")));
         response.type(JSON);
         return evaluationSerializer.serialize(evaluation);
+    }
+
+    private String getEvaluations(Request request, Response response) {
+        DateRange period = new DateRange(
+                LocalDate.parse(requiredQuery(request, "from")),
+                LocalDate.parse(requiredQuery(request, "to")));
+        List<DailyEvaluation> evaluations = evaluatePeriod.execute(employeeOf(request), period);
+        response.type(JSON);
+        return evaluationSerializer.serialize(evaluations);
+    }
+
+    private static EmployeeId employeeOf(Request request) {
+        return new EmployeeId(request.params(":employee"));
+    }
+
+    private static JsonObject bodyOf(Request request) {
+        JsonElement body = JsonParser.parseString(request.body());
+        if (!body.isJsonObject()) throw new DomainException(ErrorCode.IncompleteData, "Request body must be a JSON object");
+        return body.getAsJsonObject();
+    }
+
+    private static JsonElement requiredField(JsonObject body, String name) {
+        JsonElement value = body.get(name);
+        if (value == null || value.isJsonNull())
+            throw new DomainException(ErrorCode.IncompleteData, "Request is missing field " + name);
+        return value;
+    }
+
+    private static String requiredQuery(Request request, String name) {
+        String value = request.queryParams(name);
+        if (value == null || value.isBlank())
+            throw new DomainException(ErrorCode.IncompleteData, "Request is missing query parameter " + name);
+        return value;
+    }
+
+    private static String created(Response response) {
+        response.status(201);
+        response.type(JSON);
+        return "{\"status\":\"created\"}";
     }
 
     private static void reject(Response response, int status, String error, String message) {
