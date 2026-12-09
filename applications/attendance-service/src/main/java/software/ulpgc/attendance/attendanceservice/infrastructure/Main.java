@@ -40,6 +40,14 @@ public final class Main {
         RegisterClockEventUseCase registerClockEvent = new RegisterClockEventUseCase(employees, clockEvents, new ClockEventPolicy());
         EvaluateDayUseCase evaluateDay = new EvaluateDayUseCase(employees, employeeSchedules, clockEvents, justifications,
                 new AttendanceEvaluator(configuration.tolerance(), configuration.holidays()));
+        new ListenClockEventsUseCase(
+                new ActiveMqEventSubscriber(configuration.brokerUrl(), configuration.brokerTopic(), configuration.clientId()),
+                clockEventDeserializer,
+                registerClockEvent).execute();
+        new ListenEmployeeEventsUseCase(
+                new ActiveMqEventSubscriber(configuration.brokerUrl(), configuration.employeeTopic(), configuration.employeeClientId()),
+                new JsonEmployeeDeserializer(),
+                employees).execute();
         new AttendanceApi(configuration.apiPort(),
                 registerClockEvent,
                 new AssignScheduleUseCase(employees, employeeSchedules),
@@ -50,14 +58,6 @@ public final class Main {
                 new ScheduleSerializer(),
                 new DailyEvaluationSerializer(),
                 new HttpStatusMapper()).start();
-        new ListenClockEventsUseCase(
-                new ActiveMqEventSubscriber(configuration.brokerUrl(), configuration.brokerTopic(), configuration.clientId()),
-                clockEventDeserializer,
-                registerClockEvent).execute();
-        new ListenEmployeeEventsUseCase(
-                new ActiveMqEventSubscriber(configuration.brokerUrl(), configuration.employeeTopic(), configuration.employeeClientId()),
-                new JsonEmployeeDeserializer(),
-                employees).execute();
     }
 
     private static DataSource dataSourceOf(Configuration configuration) {
