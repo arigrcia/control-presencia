@@ -17,11 +17,11 @@ services:
       - "5432:5432"
     volumes:
       - postgres-data:/var/lib/postgresql
-      - ./attendance-service/database/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
-      - ./attendance-service/database/seed.sql:/docker-entrypoint-initdb.d/02-seed.sql:ro
+      - ./applications/attendance-service/database/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+      - ./applications/attendance-service/database/seed.sql:/docker-entrypoint-initdb.d/02-seed.sql:ro
 
   event-store:
-    build: ./event-store
+    build: ./applications/event-store
     container_name: attendance-event-store
     depends_on:
       - activemq
@@ -30,7 +30,7 @@ services:
       - ./datalake:/app/datalake
 
   attendance-service:
-    build: ./attendance-service
+    build: ./applications/attendance-service
     container_name: attendance-service
     depends_on:
       - activemq
