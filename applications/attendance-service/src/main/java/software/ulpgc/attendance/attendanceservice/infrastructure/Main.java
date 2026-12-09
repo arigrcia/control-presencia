@@ -11,10 +11,12 @@ import software.ulpgc.attendance.attendanceservice.architecture.usecases.AssignS
 import software.ulpgc.attendance.attendanceservice.architecture.usecases.EvaluateDayUseCase;
 import software.ulpgc.attendance.attendanceservice.architecture.usecases.EvaluatePeriodUseCase;
 import software.ulpgc.attendance.attendanceservice.architecture.usecases.ListenClockEventsUseCase;
+import software.ulpgc.attendance.attendanceservice.architecture.usecases.ListenEmployeeEventsUseCase;
 import software.ulpgc.attendance.attendanceservice.architecture.usecases.RegisterClockEventUseCase;
 import software.ulpgc.attendance.attendanceservice.infrastructure.adapters.activemq.ActiveMqEventSubscriber;
 import software.ulpgc.attendance.attendanceservice.infrastructure.adapters.json.DailyEvaluationSerializer;
 import software.ulpgc.attendance.attendanceservice.infrastructure.adapters.json.JsonClockEventDeserializer;
+import software.ulpgc.attendance.attendanceservice.infrastructure.adapters.json.JsonEmployeeDeserializer;
 import software.ulpgc.attendance.attendanceservice.infrastructure.adapters.json.ScheduleSerializer;
 import software.ulpgc.attendance.attendanceservice.infrastructure.adapters.postgres.PostgresClockEventRepository;
 import software.ulpgc.attendance.attendanceservice.infrastructure.adapters.postgres.PostgresEmployeeRepository;
@@ -52,6 +54,10 @@ public final class Main {
                 new ActiveMqEventSubscriber(configuration.brokerUrl(), configuration.brokerTopic(), configuration.clientId()),
                 clockEventDeserializer,
                 registerClockEvent).execute();
+        new ListenEmployeeEventsUseCase(
+                new ActiveMqEventSubscriber(configuration.brokerUrl(), configuration.employeeTopic(), configuration.employeeClientId()),
+                new JsonEmployeeDeserializer(),
+                employees).execute();
     }
 
     private static DataSource dataSourceOf(Configuration configuration) {

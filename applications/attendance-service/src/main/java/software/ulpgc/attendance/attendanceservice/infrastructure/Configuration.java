@@ -18,6 +18,8 @@ public final class Configuration {
     private final String brokerUrl;
     private final String brokerTopic;
     private final String clientId;
+    private final String employeeTopic;
+    private final String employeeClientId;
     private final String databaseUrl;
     private final String databaseUser;
     private final String databasePassword;
@@ -27,11 +29,14 @@ public final class Configuration {
     private final List<Holiday> holidays;
 
     private Configuration(String brokerUrl, String brokerTopic, String clientId,
+                          String employeeTopic, String employeeClientId,
                           String databaseUrl, String databaseUser, String databasePassword, ZoneId timeZone,
                           int apiPort, Duration tolerance, List<Holiday> holidays) {
         this.brokerUrl = brokerUrl;
         this.brokerTopic = brokerTopic;
         this.clientId = clientId;
+        this.employeeTopic = employeeTopic;
+        this.employeeClientId = employeeClientId;
         this.databaseUrl = databaseUrl;
         this.databaseUser = databaseUser;
         this.databasePassword = databasePassword;
@@ -49,6 +54,8 @@ public final class Configuration {
                 json.get("broker-url").getAsString(),
                 json.get("broker-topic").getAsString(),
                 json.get("client-id").getAsString(),
+                json.get("employee-topic").getAsString(),
+                json.get("employee-client-id").getAsString(),
                 json.get("database-url").getAsString(),
                 json.get("database-user").getAsString(),
                 readDatabasePassword(),
@@ -82,6 +89,14 @@ public final class Configuration {
 
     public String clientId() {
         return clientId;
+    }
+
+    public String employeeTopic() {
+        return employeeTopic;
+    }
+
+    public String employeeClientId() {
+        return employeeClientId;
     }
 
     public String databaseUrl() {
