@@ -52,6 +52,16 @@ services:
     ports:
       - "8081:8081"
 
+  building-service:
+    build: ./applications/building-service
+    container_name: attendance-building-service
+    restart: on-failure
+    volumes:
+      - building-data:/app/data
+    ports:
+      - "8082:8082"
+
 volumes:
   postgres-data:
   employee-data:
+  building-data:
