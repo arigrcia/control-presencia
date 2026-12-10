@@ -16,7 +16,9 @@ import software.ulpgc.attendance.attendanceservice.architecture.usecases.AddJust
 import software.ulpgc.attendance.attendanceservice.architecture.usecases.AssignScheduleUseCase;
 import software.ulpgc.attendance.attendanceservice.architecture.usecases.EvaluateDayUseCase;
 import software.ulpgc.attendance.attendanceservice.architecture.usecases.EvaluatePeriodUseCase;
+import software.ulpgc.attendance.attendanceservice.architecture.usecases.ListClockEventsUseCase;
 import software.ulpgc.attendance.attendanceservice.architecture.usecases.RegisterClockEventUseCase;
+import software.ulpgc.attendance.attendanceservice.infrastructure.adapters.json.ClockEventSerializer;
 import software.ulpgc.attendance.attendanceservice.infrastructure.adapters.json.DailyEvaluationSerializer;
 import software.ulpgc.attendance.attendanceservice.infrastructure.adapters.json.ScheduleSerializer;
 import spark.Request;
@@ -35,14 +37,17 @@ public final class AttendanceApi {
     private final AddJustificationUseCase addJustification;
     private final EvaluateDayUseCase evaluateDay;
     private final EvaluatePeriodUseCase evaluatePeriod;
+    private final ListClockEventsUseCase listClockEvents;
     private final ClockEventDeserializer clockEventDeserializer;
+    private final ClockEventSerializer clockEventSerializer;
     private final ScheduleSerializer scheduleSerializer;
     private final DailyEvaluationSerializer evaluationSerializer;
     private final HttpStatusMapper statusMapper;
 
     public AttendanceApi(int port, RegisterClockEventUseCase registerClockEvent, AssignScheduleUseCase assignSchedule,
                          AddJustificationUseCase addJustification, EvaluateDayUseCase evaluateDay,
-                         EvaluatePeriodUseCase evaluatePeriod, ClockEventDeserializer clockEventDeserializer,
+                         EvaluatePeriodUseCase evaluatePeriod, ListClockEventsUseCase listClockEvents,
+                         ClockEventDeserializer clockEventDeserializer, ClockEventSerializer clockEventSerializer,
                          ScheduleSerializer scheduleSerializer, DailyEvaluationSerializer evaluationSerializer,
                          HttpStatusMapper statusMapper) {
         this.port = port;
@@ -51,7 +56,9 @@ public final class AttendanceApi {
         this.addJustification = addJustification;
         this.evaluateDay = evaluateDay;
         this.evaluatePeriod = evaluatePeriod;
+        this.listClockEvents = listClockEvents;
         this.clockEventDeserializer = clockEventDeserializer;
+        this.clockEventSerializer = clockEventSerializer;
         this.scheduleSerializer = scheduleSerializer;
         this.evaluationSerializer = evaluationSerializer;
         this.statusMapper = statusMapper;
@@ -61,6 +68,7 @@ public final class AttendanceApi {
         Service http = Service.ignite().port(port);
         enableCors(http);
         http.post("/clock-events", this::postClockEvent);
+        http.get("/employees/:employee/clock-events", this::getClockEvents);
         http.post("/employees/:employee/schedules", this::postSchedule);
         http.post("/employees/:employee/justifications", this::postJustification);
         http.get("/employees/:employee/evaluations/:date", this::getEvaluation);
@@ -78,6 +86,12 @@ public final class AttendanceApi {
     private String postClockEvent(Request request, Response response) {
         registerClockEvent.execute(clockEventDeserializer.deserialize(request.body()));
         return created(response);
+    }
+
+    private String getClockEvents(Request request, Response response) {
+        LocalDate date = LocalDate.parse(requiredQuery(request, "date"));
+        response.type(JSON);
+        return clockEventSerializer.serialize(listClockEvents.execute(employeeOf(request), date));
     }
 
     private String postSchedule(Request request, Response response) {

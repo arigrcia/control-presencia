@@ -10,10 +10,12 @@ import software.ulpgc.attendance.attendanceservice.architecture.usecases.AddJust
 import software.ulpgc.attendance.attendanceservice.architecture.usecases.AssignScheduleUseCase;
 import software.ulpgc.attendance.attendanceservice.architecture.usecases.EvaluateDayUseCase;
 import software.ulpgc.attendance.attendanceservice.architecture.usecases.EvaluatePeriodUseCase;
+import software.ulpgc.attendance.attendanceservice.architecture.usecases.ListClockEventsUseCase;
 import software.ulpgc.attendance.attendanceservice.architecture.usecases.ListenClockEventsUseCase;
 import software.ulpgc.attendance.attendanceservice.architecture.usecases.ListenEmployeeEventsUseCase;
 import software.ulpgc.attendance.attendanceservice.architecture.usecases.RegisterClockEventUseCase;
 import software.ulpgc.attendance.attendanceservice.infrastructure.adapters.activemq.ActiveMqEventSubscriber;
+import software.ulpgc.attendance.attendanceservice.infrastructure.adapters.json.ClockEventSerializer;
 import software.ulpgc.attendance.attendanceservice.infrastructure.adapters.json.DailyEvaluationSerializer;
 import software.ulpgc.attendance.attendanceservice.infrastructure.adapters.json.JsonClockEventDeserializer;
 import software.ulpgc.attendance.attendanceservice.infrastructure.adapters.json.JsonEmployeeDeserializer;
@@ -54,7 +56,9 @@ public final class Main {
                 new AddJustificationUseCase(employees, justifications),
                 evaluateDay,
                 new EvaluatePeriodUseCase(evaluateDay),
+                new ListClockEventsUseCase(employees, clockEvents),
                 clockEventDeserializer,
+                new ClockEventSerializer(),
                 new ScheduleSerializer(),
                 new DailyEvaluationSerializer(),
                 new HttpStatusMapper()).start();
