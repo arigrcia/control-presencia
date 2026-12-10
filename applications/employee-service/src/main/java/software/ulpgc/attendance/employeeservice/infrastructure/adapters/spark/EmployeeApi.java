@@ -33,6 +33,7 @@ public final class EmployeeApi {
 
     public void start() {
         Service http = Service.ignite().port(port);
+        enableCors(http);
         http.get("/employees", this::getEmployees);
         http.get("/employees/:employee", this::getEmployee);
         http.post("/employees", this::postEmployee);
@@ -57,6 +58,15 @@ public final class EmployeeApi {
         response.status(201);
         response.type(JSON);
         return "{\"status\":\"created\"}";
+    }
+
+    private static void enableCors(Service http) {
+        http.before((request, response) -> response.header("Access-Control-Allow-Origin", "*"));
+        http.options("/*", (request, response) -> {
+            response.header("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
+            response.header("Access-Control-Allow-Headers", "Content-Type");
+            return "";
+        });
     }
 
     private static void reject(Response response, int status, String error, String message) {

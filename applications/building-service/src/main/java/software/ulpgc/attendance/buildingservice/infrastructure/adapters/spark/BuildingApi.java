@@ -33,6 +33,7 @@ public final class BuildingApi {
 
     public void start() {
         Service http = Service.ignite().port(port);
+        enableCors(http);
         http.get("/buildings", this::getBuildings);
         http.get("/buildings/:building", this::getBuilding);
         http.post("/buildings", this::postBuilding);
@@ -57,6 +58,15 @@ public final class BuildingApi {
         response.status(201);
         response.type(JSON);
         return "{\"status\":\"created\"}";
+    }
+
+    private static void enableCors(Service http) {
+        http.before((request, response) -> response.header("Access-Control-Allow-Origin", "*"));
+        http.options("/*", (request, response) -> {
+            response.header("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
+            response.header("Access-Control-Allow-Headers", "Content-Type");
+            return "";
+        });
     }
 
     private static void reject(Response response, int status, String error, String message) {

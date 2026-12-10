@@ -59,6 +59,7 @@ public final class AttendanceApi {
 
     public void start() {
         Service http = Service.ignite().port(port);
+        enableCors(http);
         http.post("/clock-events", this::postClockEvent);
         http.post("/employees/:employee/schedules", this::postSchedule);
         http.post("/employees/:employee/justifications", this::postJustification);
@@ -141,6 +142,15 @@ public final class AttendanceApi {
         response.status(201);
         response.type(JSON);
         return "{\"status\":\"created\"}";
+    }
+
+    private static void enableCors(Service http) {
+        http.before((request, response) -> response.header("Access-Control-Allow-Origin", "*"));
+        http.options("/*", (request, response) -> {
+            response.header("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
+            response.header("Access-Control-Allow-Headers", "Content-Type");
+            return "";
+        });
     }
 
     private static void reject(Response response, int status, String error, String message) {
