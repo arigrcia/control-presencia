@@ -5,8 +5,8 @@ cd "$(dirname "$0")/.."
 PROJECT="$(pwd -W 2>/dev/null || pwd)"
 export MSYS_NO_PATHCONV=1
 
-for application in applications/*/; do
-  name="$(basename "$application")"
+for pom in applications/*/pom.xml; do
+  name="$(basename "$(dirname "$pom")")"
   echo "Testing $name"
   docker run --rm \
     -v "$PROJECT":/project \
