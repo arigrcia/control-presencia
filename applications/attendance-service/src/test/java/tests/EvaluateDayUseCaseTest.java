@@ -105,4 +105,15 @@ public class EvaluateDayUseCaseTest {
         assertThat(evaluation.incidents()).containsExactly(
                 new Incident(IncidentType.Absence, MONDAY.atTime(8, 0), true));
     }
+
+    @Test
+    @DisplayName("Uses the last assigned schedule when several cover the same day")
+    void uses_last_assigned_schedule() {
+        assignOffice();
+        ContinuousSchedule morning = new ContinuousSchedule(
+                new TimeSlot(LocalTime.of(9, 0), LocalTime.of(13, 0)), EnumSet.of(DayOfWeek.MONDAY));
+        employeeSchedules.save(new EmployeeSchedule(EMPLOYEE, morning, DECEMBER));
+
+        assertThat(useCase.execute(EMPLOYEE, MONDAY).expectedTime()).isEqualTo(Duration.ofHours(4));
+    }
 }
