@@ -19,7 +19,7 @@ public final class PostgresEmployeeScheduleRepository implements EmployeeSchedul
     private static final String INSERT =
             "INSERT INTO employee_schedules (employee, schedule, period_start, period_end) VALUES (?, CAST(? AS jsonb), ?, ?)";
     private static final String SELECT_BY_EMPLOYEE =
-            "SELECT employee, schedule, period_start, period_end FROM employee_schedules WHERE employee = ? ORDER BY period_start";
+            "SELECT employee, schedule, period_start, period_end FROM employee_schedules WHERE employee = ? ORDER BY id";
     private final DataSource dataSource;
     private final ScheduleSerializer serializer;
 

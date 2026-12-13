@@ -46,7 +46,7 @@ public final class EvaluateDayUseCase {
         return assignedSchedules.stream()
                 .filter(employeeSchedule -> employeeSchedule.appliesTo(date))
                 .map(EmployeeSchedule::schedule)
-                .findFirst()
+                .reduce((previous, latest) -> latest)
                 .orElseThrow(() -> new DomainException(ErrorCode.DateOutOfRange,
                         "No schedule of employee " + employee.value() + " covers " + date));
     }
