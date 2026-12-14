@@ -50,6 +50,14 @@ public class JsonClockEventDeserializerTest {
     }
 
     @Test
+    @DisplayName("Rejects an empty clock event")
+    void rejects_empty_clock_event() {
+        assertThatThrownBy(() -> deserializer.deserialize(""))
+                .isInstanceOf(DomainException.class)
+                .hasFieldOrPropertyWithValue("code", ErrorCode.IncompleteData);
+    }
+
+    @Test
     @DisplayName("Rejects a clock event without its source")
     void rejects_clock_event_without_source() {
         String withoutSource = "{\"ts\":\"2026-12-07T08:00:00Z\",\"building\":\"B01\",\"employee\":\"E001\",\"type\":\"In\"}";

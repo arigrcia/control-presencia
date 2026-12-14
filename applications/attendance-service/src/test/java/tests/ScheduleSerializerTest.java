@@ -2,6 +2,8 @@ package tests;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import software.ulpgc.attendance.attendanceservice.architecture.domain.DomainException;
+import software.ulpgc.attendance.attendanceservice.architecture.domain.ErrorCode;
 import software.ulpgc.attendance.attendanceservice.architecture.model.ContinuousSchedule;
 import software.ulpgc.attendance.attendanceservice.architecture.model.OnCallSchedule;
 import software.ulpgc.attendance.attendanceservice.architecture.model.RotatingShiftSchedule;
@@ -20,6 +22,7 @@ import java.util.Optional;
 import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 public class ScheduleSerializerTest {
     private static final TimeSlot MORNING = new TimeSlot(LocalTime.of(8, 0), LocalTime.of(15, 0));
@@ -28,6 +31,14 @@ public class ScheduleSerializerTest {
 
     private void assertRoundTrip(Schedule schedule) {
         assertThat(serializer.deserialize(serializer.serialize(schedule))).isEqualTo(schedule);
+    }
+
+    @Test
+    @DisplayName("Rejects a schedule without its time slot")
+    void rejects_schedule_without_time_slot() {
+        assertThatThrownBy(() -> serializer.deserialize("{\"type\":\"Continuous\",\"workingDays\":[\"MONDAY\"]}"))
+                .isInstanceOf(DomainException.class)
+                .hasFieldOrPropertyWithValue("code", ErrorCode.IncompleteData);
     }
 
     @Test
