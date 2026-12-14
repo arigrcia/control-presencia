@@ -99,8 +99,8 @@ public final class AttendanceApi {
         assignSchedule.execute(new EmployeeSchedule(
                 employeeOf(request),
                 scheduleSerializer.deserialize(requiredField(body, "schedule").toString()),
-                new DateRange(LocalDate.parse(requiredField(body, "start").getAsString()),
-                        LocalDate.parse(requiredField(body, "end").getAsString()))));
+                new DateRange(LocalDate.parse(requiredText(body, "start")),
+                        LocalDate.parse(requiredText(body, "end")))));
         return created(response);
     }
 
@@ -108,8 +108,8 @@ public final class AttendanceApi {
         JsonObject body = bodyOf(request);
         addJustification.execute(new Justification(
                 employeeOf(request),
-                LocalDate.parse(requiredField(body, "date").getAsString()),
-                requiredField(body, "reason").getAsString()));
+                LocalDate.parse(requiredText(body, "date")),
+                requiredText(body, "reason")));
         return created(response);
     }
 
@@ -143,6 +143,13 @@ public final class AttendanceApi {
         if (value == null || value.isJsonNull())
             throw new DomainException(ErrorCode.IncompleteData, "Request is missing field " + name);
         return value;
+    }
+
+    private static String requiredText(JsonObject body, String name) {
+        JsonElement value = requiredField(body, name);
+        if (!value.isJsonPrimitive())
+            throw new DomainException(ErrorCode.IncompleteData, "Request field " + name + " must be a text");
+        return value.getAsString();
     }
 
     private static String requiredQuery(Request request, String name) {

@@ -22,7 +22,9 @@ public final class JsonClockEventDeserializer implements ClockEventDeserializer 
 
     @Override
     public ClockEvent deserialize(String json) {
-        JsonObject object = JsonParser.parseString(json).getAsJsonObject();
+        JsonElement element = JsonParser.parseString(json);
+        if (!element.isJsonObject()) throw new DomainException(ErrorCode.IncompleteData, "Clock event must be a JSON object");
+        JsonObject object = element.getAsJsonObject();
         return new ClockEvent(
                 new EmployeeId(field(object, "employee")),
                 field(object, "building"),
@@ -33,7 +35,7 @@ public final class JsonClockEventDeserializer implements ClockEventDeserializer 
 
     private static String field(JsonObject object, String name) {
         JsonElement value = object.get(name);
-        if (value == null || value.isJsonNull())
+        if (value == null || !value.isJsonPrimitive())
             throw new DomainException(ErrorCode.IncompleteData, "Clock event is missing field " + name);
         return value.getAsString();
     }

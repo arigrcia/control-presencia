@@ -5,6 +5,8 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonNull;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import software.ulpgc.attendance.attendanceservice.architecture.domain.DomainException;
+import software.ulpgc.attendance.attendanceservice.architecture.domain.ErrorCode;
 import software.ulpgc.attendance.attendanceservice.architecture.model.ContinuousSchedule;
 import software.ulpgc.attendance.attendanceservice.architecture.model.OnCallSchedule;
 import software.ulpgc.attendance.attendanceservice.architecture.model.RotatingShiftSchedule;
@@ -19,6 +21,7 @@ import java.time.LocalTime;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
 public final class ScheduleSerializer {
@@ -28,7 +31,7 @@ public final class ScheduleSerializer {
     }
 
     public Schedule deserialize(String json) {
-        return scheduleFrom(JsonParser.parseString(json).getAsJsonObject());
+        return scheduleFrom(objectFrom(JsonParser.parseString(json), "schedule"));
     }
 
     private static JsonObject scheduleToJson(Schedule schedule) {
@@ -61,22 +64,22 @@ public final class ScheduleSerializer {
     }
 
     private static Schedule scheduleFrom(JsonObject object) {
-        String type = object.get("type").getAsString();
+        String type = textFrom(object.get("type"), "type");
         return switch (type) {
             case "Continuous" -> new ContinuousSchedule(
-                    slotFrom(object.getAsJsonObject("slot")),
-                    daysFrom(object.getAsJsonArray("workingDays")));
+                    slotFrom(object.get("slot"), "slot"),
+                    daysFrom(arrayFrom(object.get("workingDays"), "workingDays")));
             case "Split" -> new SplitSchedule(
-                    slotFrom(object.getAsJsonObject("firstSlot")),
-                    slotFrom(object.getAsJsonObject("secondSlot")),
-                    daysFrom(object.getAsJsonArray("workingDays")));
+                    slotFrom(object.get("firstSlot"), "firstSlot"),
+                    slotFrom(object.get("secondSlot"), "secondSlot"),
+                    daysFrom(arrayFrom(object.get("workingDays"), "workingDays")));
             case "RotatingShift" -> new RotatingShiftSchedule(
-                    LocalDate.parse(object.get("cycleStart").getAsString()),
-                    cycleFrom(object.getAsJsonArray("cycle")));
+                    LocalDate.parse(textFrom(object.get("cycleStart"), "cycleStart")),
+                    cycleFrom(arrayFrom(object.get("cycle"), "cycle")));
             case "OnCall" -> new OnCallSchedule(
-                    LocalTime.parse(object.get("start").getAsString()),
-                    Duration.parse(object.get("length").getAsString()),
-                    datesFrom(object.getAsJsonArray("dutyDates")));
+                    LocalTime.parse(textFrom(object.get("start"), "start")),
+                    Duration.parse(textFrom(object.get("length"), "length")),
+                    datesFrom(arrayFrom(object.get("dutyDates"), "dutyDates")));
             default -> throw new IllegalArgumentException("Unknown schedule type: " + type);
         };
     }
@@ -88,8 +91,9 @@ public final class ScheduleSerializer {
         return object;
     }
 
-    private static TimeSlot slotFrom(JsonObject object) {
-        return new TimeSlot(LocalTime.parse(object.get("start").getAsString()), LocalTime.parse(object.get("end").getAsString()));
+    private static TimeSlot slotFrom(JsonElement element, String name) {
+        JsonObject object = objectFrom(element, name);
+        return new TimeSlot(LocalTime.parse(textFrom(object.get("start"), "start")), LocalTime.parse(textFrom(object.get("end"), "end")));
     }
 
     private static JsonArray daysToJson(Set<DayOfWeek> days) {
@@ -100,7 +104,7 @@ public final class ScheduleSerializer {
 
     private static Set<DayOfWeek> daysFrom(JsonArray array) {
         return array.asList().stream()
-                .map(element -> DayOfWeek.valueOf(element.getAsString()))
+                .map(element -> DayOfWeek.valueOf(textFrom(element, "workingDays")))
                 .collect(Collectors.toSet());
     }
 
@@ -112,7 +116,7 @@ public final class ScheduleSerializer {
 
     private static List<Optional<TimeSlot>> cycleFrom(JsonArray array) {
         return array.asList().stream()
-                .map(element -> element.isJsonNull() ? Optional.<TimeSlot>empty() : Optional.of(slotFrom(element.getAsJsonObject())))
+                .map(element -> element.isJsonNull() ? Optional.<TimeSlot>empty() : Optional.of(slotFrom(element, "cycle")))
                 .toList();
     }
 
@@ -124,7 +128,25 @@ public final class ScheduleSerializer {
 
     private static Set<LocalDate> datesFrom(JsonArray array) {
         return array.asList().stream()
-                .map(element -> LocalDate.parse(element.getAsString()))
+                .map(element -> LocalDate.parse(textFrom(element, "dutyDates")))
                 .collect(Collectors.toSet());
+    }
+
+    private static JsonObject objectFrom(JsonElement element, String name) {
+        return required(element, name, JsonElement::isJsonObject).getAsJsonObject();
+    }
+
+    private static JsonArray arrayFrom(JsonElement element, String name) {
+        return required(element, name, JsonElement::isJsonArray).getAsJsonArray();
+    }
+
+    private static String textFrom(JsonElement element, String name) {
+        return required(element, name, JsonElement::isJsonPrimitive).getAsString();
+    }
+
+    private static JsonElement required(JsonElement element, String name, Predicate<JsonElement> hasExpectedType) {
+        if (element == null || !hasExpectedType.test(element))
+            throw new DomainException(ErrorCode.IncompleteData, "Schedule has a missing or invalid field " + name);
+        return element;
     }
 }
