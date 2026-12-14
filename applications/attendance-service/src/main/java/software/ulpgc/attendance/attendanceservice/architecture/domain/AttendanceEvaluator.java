@@ -59,29 +59,33 @@ public final class AttendanceEvaluator {
         List<WorkSession> attendedSessions = workSessions.sessions().stream()
                 .filter(session -> overlaps(period, session))
                 .toList();
-        if (attendedSessions.isEmpty())
-            return isOpenDuring(workSessions.unclosedClockIn(), period)
-                    ? Stream.empty()
-                    : Stream.of(new Incident(IncidentType.Absence, period.start()));
-        return attendedSessions.stream().flatMap(session -> evaluateSession(period, session));
+        Optional<LocalDateTime> openClockIn = workSessions.unclosedClockIn()
+                .filter(clockIn -> clockIn.isBefore(period.end()));
+        if (attendedSessions.isEmpty() && openClockIn.isEmpty())
+            return Stream.of(new Incident(IncidentType.Absence, period.start()));
+        return Stream.concat(
+                detectLateArrival(period, attendedSessions, openClockIn),
+                openClockIn.isPresent() ? Stream.empty() : detectEarlyDeparture(period, attendedSessions));
     }
 
-    private Stream<Incident> evaluateSession(WorkPeriod period, WorkSession session) {
-        Stream<Incident> lateArrival = session.clockIn().isAfter(period.start().plus(tolerance))
-                ? Stream.of(new Incident(IncidentType.LateArrival, session.clockIn()))
-                : Stream.empty();
-        Stream<Incident> earlyDeparture = session.clockOut().isBefore(period.end().minus(tolerance))
-                ? Stream.of(new Incident(IncidentType.EarlyDeparture, session.clockOut()))
-                : Stream.empty();
-        return Stream.concat(lateArrival, earlyDeparture);
+    private Stream<Incident> detectLateArrival(WorkPeriod period, List<WorkSession> sessions, Optional<LocalDateTime> openClockIn) {
+        return sessions.stream()
+                .map(WorkSession::clockIn)
+                .findFirst()
+                .or(() -> openClockIn)
+                .filter(arrival -> arrival.isAfter(period.start().plus(tolerance)))
+                .map(arrival -> new Incident(IncidentType.LateArrival, arrival))
+                .stream();
+    }
+
+    private Stream<Incident> detectEarlyDeparture(WorkPeriod period, List<WorkSession> sessions) {
+        return Stream.of(sessions.getLast().clockOut())
+                .filter(departure -> departure.isBefore(period.end().minus(tolerance)))
+                .map(departure -> new Incident(IncidentType.EarlyDeparture, departure));
     }
 
     private static boolean overlaps(WorkPeriod period, WorkSession session) {
         return session.clockIn().isBefore(period.end()) && session.clockOut().isAfter(period.start());
-    }
-
-    private static boolean isOpenDuring(Optional<LocalDateTime> unclosedClockIn, WorkPeriod period) {
-        return unclosedClockIn.filter(clockIn -> clockIn.isBefore(period.end())).isPresent();
     }
 
     private static DayStatus determineStatus(boolean isHoliday, List<WorkPeriod> periods, List<ClockEvent> events) {
