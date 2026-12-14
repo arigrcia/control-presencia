@@ -1,5 +1,5 @@
 {
-  "broker-url": "tcp://activemq:61616",
+  "broker-url": "failover:(tcp://activemq:61616)",
   "broker-topic": "attendance.tracking-events",
   "client-id": "attendance-service",
   "employee-topic": "attendance.employee-events",
