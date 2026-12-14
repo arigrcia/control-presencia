@@ -61,8 +61,8 @@ public class EvaluateDayUseCaseTest {
     @DisplayName("Evaluates a punctual day of an assigned schedule")
     void evaluates_punctual_day() {
         assignOffice();
-        clockEvents.save(new ClockEvent(EMPLOYEE, "B01", MONDAY.atTime(8, 0), ClockEvent.Type.In));
-        clockEvents.save(new ClockEvent(EMPLOYEE, "B01", MONDAY.atTime(15, 0), ClockEvent.Type.Out));
+        clockEvents.save(new ClockEvent(EMPLOYEE, "B01", "qr-reader-01", MONDAY.atTime(8, 0), ClockEvent.Type.In));
+        clockEvents.save(new ClockEvent(EMPLOYEE, "B01", "qr-reader-01", MONDAY.atTime(15, 0), ClockEvent.Type.Out));
 
         DailyEvaluation evaluation = useCase.execute(EMPLOYEE, MONDAY);
 
@@ -122,8 +122,8 @@ public class EvaluateDayUseCaseTest {
     private void assignNightDuty() {
         OnCallSchedule duty = new OnCallSchedule(LocalTime.of(20, 0), Duration.ofHours(12), Set.of(MONDAY));
         employeeSchedules.save(new EmployeeSchedule(EMPLOYEE, duty, DECEMBER));
-        clockEvents.save(new ClockEvent(EMPLOYEE, "B01", MONDAY.atTime(20, 0), ClockEvent.Type.In));
-        clockEvents.save(new ClockEvent(EMPLOYEE, "B01", MONDAY.plusDays(1).atTime(8, 0), ClockEvent.Type.Out));
+        clockEvents.save(new ClockEvent(EMPLOYEE, "B01", "qr-reader-01", MONDAY.atTime(20, 0), ClockEvent.Type.In));
+        clockEvents.save(new ClockEvent(EMPLOYEE, "B01", "qr-reader-01", MONDAY.plusDays(1).atTime(8, 0), ClockEvent.Type.Out));
     }
 
     @Test

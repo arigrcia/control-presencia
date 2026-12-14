@@ -43,8 +43,8 @@ public class EvaluatePeriodUseCaseTest {
         employeeSchedules.save(new EmployeeSchedule(EMPLOYEE,
                 new ContinuousSchedule(new TimeSlot(LocalTime.of(8, 0), LocalTime.of(15, 0)), EnumSet.range(DayOfWeek.MONDAY, DayOfWeek.FRIDAY)),
                 new DateRange(LocalDate.of(2026, 12, 1), LocalDate.of(2026, 12, 31))));
-        clockEvents.save(new ClockEvent(EMPLOYEE, "B01", MONDAY.atTime(8, 0), ClockEvent.Type.In));
-        clockEvents.save(new ClockEvent(EMPLOYEE, "B01", MONDAY.atTime(15, 0), ClockEvent.Type.Out));
+        clockEvents.save(new ClockEvent(EMPLOYEE, "B01", "qr-reader-01", MONDAY.atTime(8, 0), ClockEvent.Type.In));
+        clockEvents.save(new ClockEvent(EMPLOYEE, "B01", "qr-reader-01", MONDAY.atTime(15, 0), ClockEvent.Type.Out));
         EvaluateDayUseCase evaluateDay = new EvaluateDayUseCase(employees, employeeSchedules, clockEvents,
                 new MemoryJustificationRepository(),
                 new AttendanceEvaluator(Duration.ofMinutes(5), List.of(new Holiday(LocalDate.of(2026, 12, 8), "Immaculate Conception"))));

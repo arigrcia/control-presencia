@@ -20,7 +20,7 @@ public class ClockEventPolicyTest {
     private final ClockEventPolicy policy = new ClockEventPolicy();
 
     private static ClockEvent event(int hour, int minute, ClockEvent.Type type) {
-        return new ClockEvent(EMPLOYEE, "B01", LocalDateTime.of(2026, 12, 7, hour, minute), type);
+        return new ClockEvent(EMPLOYEE, "B01", "qr-reader-01", LocalDateTime.of(2026, 12, 7, hour, minute), type);
     }
 
     @Test

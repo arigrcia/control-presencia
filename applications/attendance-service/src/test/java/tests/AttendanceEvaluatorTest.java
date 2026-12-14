@@ -33,7 +33,7 @@ public class AttendanceEvaluatorTest {
     private final AttendanceEvaluator evaluator = new AttendanceEvaluator(Duration.ofMinutes(5));
 
     private static ClockEvent event(LocalDate date, int hour, int minute, ClockEvent.Type type) {
-        return new ClockEvent(EMPLOYEE, "B01", date.atTime(hour, minute), type);
+        return new ClockEvent(EMPLOYEE, "B01", "qr-reader-01", date.atTime(hour, minute), type);
     }
 
     private DailyEvaluation evaluateMonday(ClockEvent... events) {

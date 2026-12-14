@@ -17,7 +17,7 @@ public class WorkSessionsTest {
     private static final EmployeeId EMPLOYEE = new EmployeeId("E001");
 
     private static ClockEvent event(int hour, ClockEvent.Type type) {
-        return new ClockEvent(EMPLOYEE, "B01", time(hour), type);
+        return new ClockEvent(EMPLOYEE, "B01", "qr-reader-01", time(hour), type);
     }
 
     private static LocalDateTime time(int hour) {

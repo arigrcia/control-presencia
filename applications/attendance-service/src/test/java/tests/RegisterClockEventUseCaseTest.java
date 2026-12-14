@@ -34,7 +34,7 @@ public class RegisterClockEventUseCaseTest {
     }
 
     private static ClockEvent event(EmployeeId employee, LocalDateTime time, ClockEvent.Type type) {
-        return new ClockEvent(employee, "B01", time, type);
+        return new ClockEvent(employee, "B01", "qr-reader-01", time, type);
     }
 
     @Test

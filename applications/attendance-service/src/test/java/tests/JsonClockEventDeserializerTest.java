@@ -26,7 +26,7 @@ public class JsonClockEventDeserializerTest {
     void deserializes_winter_clock_in() {
         ClockEvent event = deserializer.deserialize(json("2026-12-07T08:00:00Z", "In"));
 
-        assertThat(event).isEqualTo(new ClockEvent(new EmployeeId("E001"), "B01",
+        assertThat(event).isEqualTo(new ClockEvent(new EmployeeId("E001"), "B01", "qr-reader-01",
                 LocalDateTime.of(2026, 12, 7, 8, 0), ClockEvent.Type.In));
     }
 
@@ -45,6 +45,16 @@ public class JsonClockEventDeserializerTest {
         String incomplete = "{\"ts\":\"2026-12-07T08:00:00Z\",\"building\":\"B01\",\"type\":\"In\"}";
 
         assertThatThrownBy(() -> deserializer.deserialize(incomplete))
+                .isInstanceOf(DomainException.class)
+                .hasFieldOrPropertyWithValue("code", ErrorCode.IncompleteData);
+    }
+
+    @Test
+    @DisplayName("Rejects a clock event without its source")
+    void rejects_clock_event_without_source() {
+        String withoutSource = "{\"ts\":\"2026-12-07T08:00:00Z\",\"building\":\"B01\",\"employee\":\"E001\",\"type\":\"In\"}";
+
+        assertThatThrownBy(() -> deserializer.deserialize(withoutSource))
                 .isInstanceOf(DomainException.class)
                 .hasFieldOrPropertyWithValue("code", ErrorCode.IncompleteData);
     }

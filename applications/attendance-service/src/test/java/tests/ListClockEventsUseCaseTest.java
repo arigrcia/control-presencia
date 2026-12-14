@@ -33,11 +33,11 @@ public class ListClockEventsUseCaseTest {
     @Test
     @DisplayName("Lists the clock events of an employee on a day")
     void lists_clock_events_of_a_day() {
-        ClockEvent in = new ClockEvent(EMPLOYEE, "B01", MONDAY.atTime(8, 0), ClockEvent.Type.In);
-        ClockEvent out = new ClockEvent(EMPLOYEE, "B01", MONDAY.atTime(15, 0), ClockEvent.Type.Out);
+        ClockEvent in = new ClockEvent(EMPLOYEE, "B01", "qr-reader-01", MONDAY.atTime(8, 0), ClockEvent.Type.In);
+        ClockEvent out = new ClockEvent(EMPLOYEE, "B01", "qr-reader-01", MONDAY.atTime(15, 0), ClockEvent.Type.Out);
         clockEvents.save(out);
         clockEvents.save(in);
-        clockEvents.save(new ClockEvent(EMPLOYEE, "B01", LocalDateTime.of(2026, 12, 8, 8, 0), ClockEvent.Type.In));
+        clockEvents.save(new ClockEvent(EMPLOYEE, "B01", "qr-reader-01", LocalDateTime.of(2026, 12, 8, 8, 0), ClockEvent.Type.In));
 
         assertThat(useCase.execute(EMPLOYEE, MONDAY)).containsExactly(in, out);
     }
