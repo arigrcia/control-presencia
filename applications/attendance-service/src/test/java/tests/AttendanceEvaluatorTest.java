@@ -113,6 +113,27 @@ public class AttendanceEvaluatorTest {
     }
 
     @Test
+    @DisplayName("Does not flag a break in the middle of the day")
+    void does_not_flag_break() {
+        DailyEvaluation evaluation = evaluateMonday(
+                event(MONDAY, 8, 0, ClockEvent.Type.In), event(MONDAY, 11, 0, ClockEvent.Type.Out),
+                event(MONDAY, 11, 30, ClockEvent.Type.In), event(MONDAY, 15, 0, ClockEvent.Type.Out));
+
+        assertThat(evaluation.workedTime()).isEqualTo(Duration.ofMinutes(390));
+        assertThat(evaluation.hasIncidents()).isFalse();
+    }
+
+    @Test
+    @DisplayName("Flags a late arrival even without its clock out")
+    void flags_late_arrival_without_clock_out() {
+        DailyEvaluation evaluation = evaluateMonday(event(MONDAY, 9, 0, ClockEvent.Type.In));
+
+        assertThat(evaluation.incidents()).containsExactly(
+                new Incident(IncidentType.LateArrival, LocalDateTime.of(2026, 12, 7, 9, 0)),
+                new Incident(IncidentType.MissingClockOut, LocalDateTime.of(2026, 12, 7, 9, 0)));
+    }
+
+    @Test
     @DisplayName("Flags the afternoon absence of a split day")
     void flags_afternoon_absence_of_split_day() {
         SplitSchedule restaurant = new SplitSchedule(
