@@ -183,3 +183,245 @@ bash automation/test.sh
 ```
 
 Ejecuta las pruebas de los ocho módulos. GitHub Actions lanza el mismo script en cada `push`.
+
+## Tipos de horario
+
+Todos los horarios implementan la interfaz `Schedule`, con un único método: `calculatePeriods(date)`, que devuelve los periodos en los que el empleado debe trabajar ese día. Cada tipo aplica sus propias reglas, así que `AttendanceEvaluator` no necesita saber qué tipo está evaluando.
+
+| Tipo | Clase | Ejemplo | Regla |
+|---|---|---|---|
+| Corrido | `ContinuousSchedule` | Oficina | Un tramo en los días laborables |
+| Partido | `SplitSchedule` | Restaurante | Dos tramos en los días laborables |
+| Turno rotativo | `RotatingShiftSchedule` | Hospital | Un ciclo de días que se repite |
+| Guardia | `OnCallSchedule` | Hospital | Fechas concretas, con hora de inicio y duración |
+
+### Corrido
+
+Oficina de lunes a viernes, de 08:00 a 15:00:
+
+```json
+{
+  "type": "Continuous",
+  "slot": {"start": "08:00", "end": "15:00"},
+  "workingDays": ["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY"]
+}
+```
+
+### Partido
+
+Restaurante de martes a domingo, con servicio de mediodía y de noche:
+
+```json
+{
+  "type": "Split",
+  "firstSlot": {"start": "10:00", "end": "14:00"},
+  "secondSlot": {"start": "19:00", "end": "23:00"},
+  "workingDays": ["TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY", "SUNDAY"]
+}
+```
+
+### Turno rotativo
+
+Hospital con un ciclo de mañana, tarde, noche y dos días libres. Cada `null` es un día libre:
+
+```json
+{
+  "type": "RotatingShift",
+  "cycleStart": "2026-12-01",
+  "cycle": [
+    {"start": "07:00", "end": "15:00"},
+    {"start": "15:00", "end": "23:00"},
+    {"start": "23:00", "end": "07:00"},
+    null,
+    null
+  ]
+}
+```
+
+### Guardia
+
+Guardias de 12 horas que empiezan a las 20:00 en fechas concretas. La duración usa el formato ISO 8601:
+
+```json
+{
+  "type": "OnCall",
+  "start": "20:00",
+  "length": "PT12H",
+  "dutyDates": ["2026-12-11", "2026-12-18"]
+}
+```
+
+### Asignación y turnos de noche
+
+Un horario se asigna a un empleado durante un periodo. Si varios horarios cubren el mismo día, se aplica el último asignado.
+
+Los turnos y guardias que terminan al día siguiente pertenecen al día en que empiezan: la salida de la mañana siguiente se cuenta en ese día.
+
+## Cálculo de la presencia
+
+`AttendanceEvaluator` compara los periodos del horario con los fichajes y devuelve, para cada día, un estado, los minutos esperados, los minutos trabajados y las incidencias.
+
+| Estado | Significado |
+|---|---|
+| `Present` | Hay fichajes ese día |
+| `Absent` | Debía trabajar y no hay fichajes |
+| `DayOff` | No le toca trabajar |
+| `Holiday` | Es festivo y no hay fichajes |
+
+| Incidencia | Cuándo aparece |
+|---|---|
+| `LateArrival` | Entra después de la hora de inicio más la tolerancia |
+| `EarlyDeparture` | Sale antes de la hora de fin menos la tolerancia |
+| `Absence` | No hay fichajes en uno de los periodos del horario |
+| `MissingClockOut` | Hay una entrada sin salida |
+
+La tolerancia es de 5 minutos y se cambia en `configuration.json`.
+
+## Modelo de datos
+
+| Concepto | Clase | Persistencia |
+|---|---|---|
+| Persona | `Employee` | Tabla `employees` |
+| Fichaje | `ClockEvent` | Tabla `clock_events` |
+| Horario | `Schedule` y sus cuatro tipos | Columna `schedule` de `employee_schedules` |
+| Asignación | `EmployeeSchedule` | Tabla `employee_schedules` |
+| Tramo horario | `TimeSlot` | Dentro del horario |
+| Turno | `RotatingShiftSchedule` | Dentro del horario |
+| Guardia | `OnCallSchedule` | Dentro del horario |
+| Justificación | `Justification` | Tabla `justifications` |
+| Festivo | `Holiday` | `configuration.json` |
+| Incidencia | `Incident` | No se guarda: se calcula en cada consulta |
+
+```mermaid
+erDiagram
+    employees ||--o{ clock_events : "registra"
+    employees ||--o{ employee_schedules : "tiene asignados"
+    employees ||--o{ justifications : "aporta"
+    employees {
+        varchar id PK
+        varchar name
+    }
+    clock_events {
+        bigserial id PK
+        varchar employee FK
+        varchar building
+        timestamp time
+        varchar type
+    }
+    employee_schedules {
+        bigserial id PK
+        varchar employee FK
+        jsonb schedule
+        date period_start
+        date period_end
+    }
+    justifications {
+        bigserial id PK
+        varchar employee FK
+        date date
+        varchar reason
+    }
+```
+
+El horario se guarda como JSONB porque cada tipo tiene datos distintos y siempre se lee completo. Las incidencias no se guardan para que una justificación o un horario nuevo se apliquen en la siguiente consulta, sin datos desfasados.
+
+## Contrato HTTP
+
+Todas las peticiones y respuestas usan JSON. Las altas devuelven `201` con `{"status":"created"}` y las consultas devuelven `200`.
+
+### attendance-service (8080)
+
+| Método y ruta | Operación |
+|---|---|
+| `POST /clock-events` | Registrar un fichaje |
+| `GET /employees/:employee/clock-events?date=` | Consultar los fichajes de un día |
+| `POST /employees/:employee/schedules` | Asignar un horario |
+| `POST /employees/:employee/justifications` | Justificar un día |
+| `GET /employees/:employee/evaluations/:date` | Evaluar un día |
+| `GET /employees/:employee/evaluations?from=&to=` | Evaluar un periodo |
+
+**Registrar un fichaje.** `ts` es la fecha y hora en UTC, `ss` es el sistema de origen y `type` es `In` u `Out`:
+
+```json
+{"ts": "2026-12-07T08:12:00Z", "ss": "clock-in-client", "employee": "E001", "building": "B01", "type": "In"}
+```
+
+**Asignar un horario.** `schedule` es cualquiera de los cuatro tipos anteriores:
+
+```json
+{
+  "schedule": {
+    "type": "Continuous",
+    "slot": {"start": "08:00", "end": "15:00"},
+    "workingDays": ["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY"]
+  },
+  "start": "2026-12-01",
+  "end": "2027-06-30"
+}
+```
+
+**Justificar un día:**
+
+```json
+{"date": "2026-12-09", "reason": "Medical appointment"}
+```
+
+**Respuesta con los fichajes de un día**, en hora local:
+
+```json
+[
+  {"employee": "E001", "building": "B01", "time": "2026-12-07T08:12", "type": "In"},
+  {"employee": "E001", "building": "B01", "time": "2026-12-07T15:00", "type": "Out"}
+]
+```
+
+**Respuesta de la evaluación de un día.** La evaluación de un periodo devuelve una lista con este mismo formato:
+
+```json
+{
+  "employee": "E001",
+  "date": "2026-12-07",
+  "status": "Present",
+  "expectedMinutes": 420,
+  "workedMinutes": 408,
+  "incidents": [
+    {"type": "LateArrival", "time": "2026-12-07T08:12", "justified": false}
+  ]
+}
+```
+
+### employee-service (8081) y building-service (8082)
+
+| Método y ruta | Operación |
+|---|---|
+| `GET /employees` | Listar los empleados |
+| `GET /employees/:employee` | Consultar un empleado |
+| `POST /employees` | Dar de alta un empleado |
+| `GET /buildings` | Listar los edificios |
+| `GET /buildings/:building` | Consultar un edificio |
+| `POST /buildings` | Dar de alta un edificio |
+
+El cuerpo de las altas y los elementos de las consultas tienen el mismo formato:
+
+```json
+{"id": "E005", "name": "New Test Employee"}
+```
+
+### Errores
+
+Todos los errores tienen el mismo formato:
+
+```json
+{"error": "DuplicateClockEvent", "message": "Duplicate clock event of type In"}
+```
+
+| Código | Error | Motivo |
+|---|---|---|
+| 400 | `IncompleteData` | Falta un dato obligatorio |
+| 400 | `InvalidRequest` | El JSON está mal formado o un valor no es válido |
+| 404 | `EmployeeNotFound`, `BuildingNotFound` | El empleado o el edificio no existe |
+| 404 | `ScheduleNotAssigned` | El empleado no tiene ningún horario |
+| 409 | `DuplicateClockEvent` | Dos entradas o dos salidas seguidas |
+| 409 | `InconsistentClockEvent` | Salida sin entrada previa, o fichaje anterior al último |
+| 409 | `DuplicateEmployee`, `DuplicateBuilding` | Ya existe uno con ese identificador |
+| 422 | `DateOutOfRange` | Ningún horario del empleado cubre esa fecha |
