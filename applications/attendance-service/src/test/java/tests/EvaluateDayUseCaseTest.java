@@ -17,6 +17,7 @@ import software.ulpgc.attendance.attendanceservice.architecture.model.EmployeeSc
 import software.ulpgc.attendance.attendanceservice.architecture.model.Incident;
 import software.ulpgc.attendance.attendanceservice.architecture.model.IncidentType;
 import software.ulpgc.attendance.attendanceservice.architecture.model.Justification;
+import software.ulpgc.attendance.attendanceservice.architecture.model.OnCallSchedule;
 import software.ulpgc.attendance.attendanceservice.architecture.model.TimeSlot;
 import software.ulpgc.attendance.attendanceservice.architecture.usecases.EvaluateDayUseCase;
 import software.ulpgc.attendance.attendanceservice.infrastructure.adapters.memory.MemoryClockEventRepository;
@@ -29,6 +30,7 @@ import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.EnumSet;
+import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -115,5 +117,34 @@ public class EvaluateDayUseCaseTest {
         employeeSchedules.save(new EmployeeSchedule(EMPLOYEE, morning, DECEMBER));
 
         assertThat(useCase.execute(EMPLOYEE, MONDAY).expectedTime()).isEqualTo(Duration.ofHours(4));
+    }
+
+    private void assignNightDuty() {
+        OnCallSchedule duty = new OnCallSchedule(LocalTime.of(20, 0), Duration.ofHours(12), Set.of(MONDAY));
+        employeeSchedules.save(new EmployeeSchedule(EMPLOYEE, duty, DECEMBER));
+        clockEvents.save(new ClockEvent(EMPLOYEE, "B01", MONDAY.atTime(20, 0), ClockEvent.Type.In));
+        clockEvents.save(new ClockEvent(EMPLOYEE, "B01", MONDAY.plusDays(1).atTime(8, 0), ClockEvent.Type.Out));
+    }
+
+    @Test
+    @DisplayName("Evaluates a duty that ends on the next day")
+    void evaluates_duty_ending_next_day() {
+        assignNightDuty();
+
+        DailyEvaluation evaluation = useCase.execute(EMPLOYEE, MONDAY);
+
+        assertThat(evaluation.workedTime()).isEqualTo(Duration.ofHours(12));
+        assertThat(evaluation.hasIncidents()).isFalse();
+    }
+
+    @Test
+    @DisplayName("Ignores the clock out of a duty that started on the previous day")
+    void ignores_clock_out_of_previous_duty() {
+        assignNightDuty();
+
+        DailyEvaluation evaluation = useCase.execute(EMPLOYEE, MONDAY.plusDays(1));
+
+        assertThat(evaluation.status()).isEqualTo(DayStatus.DayOff);
+        assertThat(evaluation.hasIncidents()).isFalse();
     }
 }
