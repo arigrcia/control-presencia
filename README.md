@@ -304,7 +304,7 @@ erDiagram
     clock_events {
         bigserial id PK
         varchar employee FK
-        varchar building
+       varchar source
         timestamp time
         varchar type
     }
@@ -370,8 +370,8 @@ Todas las peticiones y respuestas usan JSON. Las altas devuelven `201` con `{"st
 
 ```json
 [
-  {"employee": "E001", "building": "B01", "time": "2026-12-07T08:12", "type": "In"},
-  {"employee": "E001", "building": "B01", "time": "2026-12-07T15:00", "type": "Out"}
+   {"employee": "E001", "building": "B01", "source": "qr-reader-01", "time": "2026-12-07T08:12", "type": "In"},
+   {"employee": "E001", "building": "B01", "source": "qr-reader-01", "time": "2026-12-07T15:00", "type": "Out"}
 ]
 ```
 
@@ -425,3 +425,122 @@ Todos los errores tienen el mismo formato:
 | 409 | `InconsistentClockEvent` | Salida sin entrada previa, o fichaje anterior al último |
 | 409 | `DuplicateEmployee`, `DuplicateBuilding` | Ya existe uno con ese identificador |
 | 422 | `DateOutOfRange` | Ningún horario del empleado cubre esa fecha |
+
+## Idea propia: incidencias justificadas y calendario de festivos
+
+Comparar un horario con unos fichajes no basta para saber si alguien ha incumplido. Sin más información, el sistema trataría igual una falta sin avisar, una cita médica y un día festivo.
+
+**Incidencias justificadas.** Se puede registrar el motivo de un día con `POST /employees/:employee/justifications`. Las incidencias de ese día no desaparecen: se siguen mostrando, marcadas como justificadas. Así se distingue una falta de una ausencia con motivo sin perder información.
+
+**Calendario de festivos.** En un festivo no se espera jornada, así que no se generan ausencias ni minutos pendientes. Si alguien trabaja ese día, sus fichajes se cuentan igualmente. Los festivos se definen en `configuration.json`, sin cambiar el código.
+
+Las dos reglas están en `AttendanceEvaluator`, junto al resto del cálculo de la presencia. Los datos iniciales incluyen un ejemplo de cada una para `E001`: el festivo del 8 de diciembre y la cita médica del día 9.
+
+Encaja con el trabajo porque completa su objetivo principal, que es evaluar el cumplimiento del horario, con dos situaciones que se dan en cualquier organización.
+
+## Capturas
+
+### Registro de asistencia
+
+Fichaje de entrada y estado actual del empleado:
+
+![Registro de una entrada](docs/screenshots/clock-in.png)
+
+El backend rechaza una segunda entrada seguida y el cliente muestra el motivo:
+
+![Fichaje duplicado rechazado](docs/screenshots/clock-in-duplicate.png)
+
+### Consulta de presencia
+
+Consulta de un periodo, con el estado, los minutos y las incidencias de cada día:
+
+![Consulta de un periodo](docs/screenshots/attendance-query.png)
+
+La misma consulta filtrada por ausencias:
+
+![Consulta filtrada por ausencias](docs/screenshots/attendance-query-absences.png)
+
+### Definición de horarios
+
+Horario partido:
+
+![Asignación de un horario partido](docs/screenshots/schedule-split.png)
+
+Turno rotativo:
+
+![Definición de un turno rotativo](docs/screenshots/schedule-rotating-shift.png)
+
+Guardia:
+
+![Definición de una guardia](docs/screenshots/schedule-on-call.png)
+
+### Servicios y pruebas automatizadas
+
+Servicios en ejecución con Docker:
+
+![Servicios en Docker](docs/screenshots/docker-services.png)
+
+Ejecuciones del workflow de pruebas en GitHub Actions:
+
+![Workflow de pruebas](docs/screenshots/github-actions.png)
+
+## Verificación
+
+### Pruebas automatizadas
+
+| Módulo | Pruebas |
+|---|---|
+| `attendance-service` | 78 |
+| `schedule-client` | 13 |
+| `employee-service` | 8 |
+| `building-service` | 8 |
+| `clock-in-client` | 7 |
+| `attendance-query-client` | 7 |
+| `tracking-service` | 6 |
+| `event-store` | 2 |
+| **Total** | **129** |
+
+Las pruebas del dominio y de los casos de uso utilizan repositorios en memoria, sin base de datos ni broker.
+
+### Comprobaciones manuales
+
+Realizadas sobre una copia limpia del repositorio, arrancada con Docker:
+
+| Comprobación | Resultado |
+|---|---|
+| Entrada y salida correctas | `201` y fichajes guardados con su origen |
+| Entrada con retraso | Incidencia `LateArrival` |
+| Salida antes de tiempo | Incidencia `EarlyDeparture` |
+| Guardia de 20:00 a 08:00 | 720 minutos asignados al día en que empieza |
+| Horario partido sin fichajes | Una ausencia por cada tramo |
+| Consulta de un periodo con festivo y día justificado | `Holiday` y ausencia justificada |
+| Empleado inexistente | `404 EmployeeNotFound` |
+| Fichaje duplicado | `409 DuplicateClockEvent` |
+| Salida sin entrada previa | `409 InconsistentClockEvent` |
+| Empleado sin horario | `404 ScheduleNotAssigned` |
+| Alta de un empleado en `employee-service` | Llega a `attendance-service` a través del broker |
+| Reinicio de la base de datos y los servicios | Se conservan fichajes, horarios, empleados y edificios |
+
+## Límites conocidos
+
+- **Reglas de cómputo.** Los días futuros se evalúan como ausencias, porque todavía no tienen fichajes. La tolerancia es la misma para todos los horarios.
+- **Incidencias.** Una justificación cubre el día completo, no unas horas. Se añade mediante la API: ningún frontend tiene una pantalla para hacerlo.
+- **Concurrencia.** Dos fichajes simultáneos del mismo empleado podrían guardarse los dos, porque la validación y el guardado no se hacen en una única transacción.
+- **Seguridad y permisos.** No hay usuarios ni autenticación: cualquiera con acceso a la API puede fichar, consultar o asignar horarios.
+- **Edificios.** `attendance-service` guarda el edificio del fichaje sin comprobar que exista en `building-service`.
+- **Datos iniciales.** Los cuatro empleados de ejemplo están en `attendance-service`, pero no en `employee-service`, que empieza vacío.
+- **Datalake.** Solo contiene los fichajes que pasan por el broker, no los que llegan por HTTP.
+
+## Dependencias
+
+| Dependencia | Versión | Uso |
+|---|---|---|
+| JDK | 26 | Todos los módulos |
+| Gson | 2.15.0 | JSON |
+| Spark Java | 2.9.4 | API HTTP |
+| ActiveMQ Classic | 6.2.0 | Broker y cliente |
+| PostgreSQL | 18 | Base de datos |
+| PostgreSQL JDBC | 42.7.11 | Acceso a la base de datos |
+| JUnit | 6.1.3 | Pruebas |
+| AssertJ | 3.27.7 | Pruebas |
+| Maven Shade Plugin | 3.6.1 | `.jar` ejecutable de los frontends |
