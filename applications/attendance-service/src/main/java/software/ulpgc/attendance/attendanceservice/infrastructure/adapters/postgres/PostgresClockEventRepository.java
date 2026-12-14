@@ -15,9 +15,9 @@ import java.util.ArrayList;
 import java.util.List;
 
 public final class PostgresClockEventRepository implements ClockEventRepository {
-    private static final String INSERT = "INSERT INTO clock_events (employee, building, time, type) VALUES (?, ?, ?, ?)";
+    private static final String INSERT = "INSERT INTO clock_events (employee, building, source, time, type) VALUES (?, ?, ?, ?, ?)";
     private static final String SELECT_BY_EMPLOYEE_AND_DATE =
-            "SELECT employee, building, time, type FROM clock_events WHERE employee = ? AND time >= ? AND time < ? ORDER BY time";
+            "SELECT employee, building, source, time, type FROM clock_events WHERE employee = ? AND time >= ? AND time < ? ORDER BY time";
     private final DataSource dataSource;
 
     public PostgresClockEventRepository(DataSource dataSource) {
@@ -30,8 +30,9 @@ public final class PostgresClockEventRepository implements ClockEventRepository 
              PreparedStatement statement = connection.prepareStatement(INSERT)) {
             statement.setString(1, event.employee().value());
             statement.setString(2, event.building());
-            statement.setObject(3, event.time());
-            statement.setString(4, event.type().name());
+            statement.setString(3, event.source());
+            statement.setObject(4, event.time());
+            statement.setString(5, event.type().name());
             statement.executeUpdate();
         } catch (SQLException e) {
             throw new IllegalStateException("Could not save clock event of " + event.employee().value(), e);
@@ -59,6 +60,7 @@ public final class PostgresClockEventRepository implements ClockEventRepository 
         return new ClockEvent(
                 new EmployeeId(resultSet.getString("employee")),
                 resultSet.getString("building"),
+                resultSet.getString("source"),
                 resultSet.getObject("time", LocalDateTime.class),
                 ClockEvent.Type.valueOf(resultSet.getString("type")));
     }

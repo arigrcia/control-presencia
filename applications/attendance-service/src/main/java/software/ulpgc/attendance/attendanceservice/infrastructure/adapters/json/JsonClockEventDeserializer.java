@@ -26,6 +26,7 @@ public final class JsonClockEventDeserializer implements ClockEventDeserializer 
         return new ClockEvent(
                 new EmployeeId(field(object, "employee")),
                 field(object, "building"),
+                field(object, "ss"),
                 LocalDateTime.ofInstant(Instant.parse(field(object, "ts")), zone),
                 ClockEvent.Type.valueOf(field(object, "type")));
     }

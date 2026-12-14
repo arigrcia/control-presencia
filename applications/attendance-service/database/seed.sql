@@ -10,11 +10,11 @@ INSERT INTO employee_schedules (employee, schedule, period_start, period_end) VA
                                                                                   ('E003', '{"type":"RotatingShift","cycleStart":"2026-12-01","cycle":[{"start":"07:00","end":"15:00"},{"start":"15:00","end":"23:00"},{"start":"23:00","end":"07:00"},null,null]}', '2026-12-01', '2027-06-30'),
                                                                                   ('E004', '{"type":"OnCall","start":"20:00","length":"PT12H","dutyDates":["2026-12-11","2026-12-18","2026-12-24","2026-12-31"]}', '2026-12-01', '2027-06-30');
 
-INSERT INTO clock_events (employee, building, time, type) VALUES
-                                                              ('E001', 'B01', '2026-12-07 08:12', 'In'),
-                                                              ('E001', 'B01', '2026-12-07 15:00', 'Out'),
-                                                              ('E002', 'B02', '2026-12-08 10:00', 'In'),
-                                                              ('E002', 'B02', '2026-12-08 14:00', 'Out');
+INSERT INTO clock_events (employee, building, source, time, type) VALUES
+                                                                      ('E001', 'B01', 'qr-reader-01', '2026-12-07 08:12', 'In'),
+                                                                      ('E001', 'B01', 'qr-reader-01', '2026-12-07 15:00', 'Out'),
+                                                                      ('E002', 'B02', 'qr-reader-02', '2026-12-08 10:00', 'In'),
+                                                                      ('E002', 'B02', 'qr-reader-02', '2026-12-08 14:00', 'Out');
 
 INSERT INTO justifications (employee, date, reason) VALUES
     ('E001', '2026-12-09', 'Medical appointment');

@@ -7,6 +7,7 @@ CREATE TABLE IF NOT EXISTS clock_events (
                                             id       BIGSERIAL   PRIMARY KEY,
                                             employee VARCHAR(20) NOT NULL REFERENCES employees (id),
     building VARCHAR(20) NOT NULL,
+    source   VARCHAR(50) NOT NULL,
     time     TIMESTAMP   NOT NULL,
     type     VARCHAR(3)  NOT NULL CHECK (type IN ('In', 'Out'))
     );

@@ -18,6 +18,7 @@ public final class ClockEventSerializer {
         JsonObject object = new JsonObject();
         object.addProperty("employee", event.employee().value());
         object.addProperty("building", event.building());
+        object.addProperty("source", event.source());
         object.addProperty("time", event.time().toString());
         object.addProperty("type", event.type().name());
         return object;
