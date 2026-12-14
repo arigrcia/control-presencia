@@ -10,27 +10,27 @@ El sistema está formado por ocho aplicaciones independientes, cada una con su p
 
 ```mermaid
 flowchart LR
-    clockin[clock-in-client]
-    query[attendance-query-client]
-    schedule[schedule-client]
-    tracking[tracking-service]
-    attendance[attendance-service :8080]
-    employee[employee-service :8081]
-    building[building-service :8082]
-    broker{{ActiveMQ :61616}}
-    store[event-store]
-    postgres[(PostgreSQL)]
-    datalake[(Datalake)]
+   clockin[clock-in-client]
+   query[attendance-query-client]
+   schedule[schedule-client]
+   tracking[tracking-service]
+   attendance[attendance-service :8080]
+   employee[employee-service :8081]
+   building[building-service :8082]
+   broker{{ActiveMQ :61616}}
+   store[event-store]
+   postgres[(PostgreSQL)]
+   datalake[(Datalake)]
 
-    clockin -- HTTP --> attendance
-    query -- HTTP --> attendance
-    schedule -- HTTP --> attendance
-    tracking -- TrackingEvent --> broker
-    employee -- Employee --> broker
-    broker --> attendance
-    broker --> store
-    attendance --> postgres
-    store --> datalake
+   clockin -- HTTP --> attendance
+   query -- HTTP --> attendance
+   schedule -- HTTP --> attendance
+   tracking -- TrackingEvent --> broker
+   employee -- Employee --> broker
+   broker --> attendance
+   broker --> store
+   attendance --> postgres
+   store --> datalake
 ```
 
 | Aplicación | Tipo | Responsabilidad |
@@ -121,7 +121,7 @@ Después hay que cambiar el valor de `POSTGRES_PASSWORD` en `.env`. Ese fichero 
 bash automation/start.sh
 ```
 
-Arranca ActiveMQ, PostgreSQL y los cuatro servicios. Durante los primeros segundos es normal que algún servicio se reinicie mientras espera al broker.
+Arranca ActiveMQ, PostgreSQL y los cuatro servicios. Durante los primeros segundos los servicios esperan a que el broker esté listo.
 
 | Servicio | Puerto |
 |---|---|
@@ -277,6 +277,8 @@ Los turnos y guardias que terminan al día siguiente pertenecen al día en que e
 
 La tolerancia es de 5 minutos y se cambia en `configuration.json`.
 
+En cada periodo, el retraso se mira en la primera entrada y la salida anticipada en la última salida. Una pausa intermedia resta minutos trabajados, pero no es una incidencia.
+
 ## Modelo de datos
 
 | Concepto | Clase | Persistencia |
@@ -304,7 +306,8 @@ erDiagram
     clock_events {
         bigserial id PK
         varchar employee FK
-       varchar source
+        varchar building
+        varchar source
         timestamp time
         varchar type
     }
@@ -370,8 +373,8 @@ Todas las peticiones y respuestas usan JSON. Las altas devuelven `201` con `{"st
 
 ```json
 [
-   {"employee": "E001", "building": "B01", "source": "qr-reader-01", "time": "2026-12-07T08:12", "type": "In"},
-   {"employee": "E001", "building": "B01", "source": "qr-reader-01", "time": "2026-12-07T15:00", "type": "Out"}
+  {"employee": "E001", "building": "B01", "source": "qr-reader-01", "time": "2026-12-07T08:12", "type": "In"},
+  {"employee": "E001", "building": "B01", "source": "qr-reader-01", "time": "2026-12-07T15:00", "type": "Out"}
 ]
 ```
 
@@ -490,15 +493,15 @@ Ejecuciones del workflow de pruebas en GitHub Actions:
 
 | Módulo | Pruebas |
 |---|---|
-| `attendance-service` | 78 |
+| `attendance-service` | 82 |
 | `schedule-client` | 13 |
-| `employee-service` | 8 |
-| `building-service` | 8 |
+| `employee-service` | 10 |
+| `building-service` | 10 |
 | `clock-in-client` | 7 |
 | `attendance-query-client` | 7 |
 | `tracking-service` | 6 |
 | `event-store` | 2 |
-| **Total** | **129** |
+| **Total** | **137** |
 
 Las pruebas del dominio y de los casos de uso utilizan repositorios en memoria, sin base de datos ni broker.
 
@@ -511,6 +514,8 @@ Realizadas sobre una copia limpia del repositorio, arrancada con Docker:
 | Entrada y salida correctas | `201` y fichajes guardados con su origen |
 | Entrada con retraso | Incidencia `LateArrival` |
 | Salida antes de tiempo | Incidencia `EarlyDeparture` |
+| Pausa a mitad de jornada | Menos minutos trabajados, sin incidencias |
+| Entrada sin salida | Incidencia `MissingClockOut` |
 | Guardia de 20:00 a 08:00 | 720 minutos asignados al día en que empieza |
 | Horario partido sin fichajes | Una ausencia por cada tramo |
 | Consulta de un periodo con festivo y día justificado | `Holiday` y ausencia justificada |
@@ -518,16 +523,21 @@ Realizadas sobre una copia limpia del repositorio, arrancada con Docker:
 | Fichaje duplicado | `409 DuplicateClockEvent` |
 | Salida sin entrada previa | `409 InconsistentClockEvent` |
 | Empleado sin horario | `404 ScheduleNotAssigned` |
+| Petición vacía o sin un campo obligatorio | `400 IncompleteData` |
 | Alta de un empleado en `employee-service` | Llega a `attendance-service` a través del broker |
+| Alta de un empleado con `attendance-service` parado | Llega cuando el servicio vuelve a arrancar |
+| Reinicio del broker | Los servicios se reconectan solos |
 | Reinicio de la base de datos y los servicios | Se conservan fichajes, horarios, empleados y edificios |
 
 ## Límites conocidos
 
 - **Reglas de cómputo.** Los días futuros se evalúan como ausencias, porque todavía no tienen fichajes. La tolerancia es la misma para todos los horarios.
-- **Incidencias.** Una justificación cubre el día completo, no unas horas. Se añade mediante la API: ningún frontend tiene una pantalla para hacerlo.
+- **Incidencias.** Una justificación cubre el día completo, no unas horas. Se añade mediante la API: ningún frontend tiene una pantalla para hacerlo. Mientras un empleado sigue dentro, su día aparece con `MissingClockOut`.
+- **Turnos de noche en `clock-in-client`.** El estado se calcula con los fichajes del día actual, así que después de medianoche no muestra la entrada de la noche anterior. La salida se registra correctamente.
 - **Concurrencia.** Dos fichajes simultáneos del mismo empleado podrían guardarse los dos, porque la validación y el guardado no se hacen en una única transacción.
 - **Seguridad y permisos.** No hay usuarios ni autenticación: cualquiera con acceso a la API puede fichar, consultar o asignar horarios.
 - **Edificios.** `attendance-service` guarda el edificio del fichaje sin comprobar que exista en `building-service`.
+- **Longitud de los textos.** No se valida antes de guardar: un texto más largo que su columna provoca un error `500`.
 - **Datos iniciales.** Los cuatro empleados de ejemplo están en `attendance-service`, pero no en `employee-service`, que empieza vacío.
 - **Datalake.** Solo contiene los fichajes que pasan por el broker, no los que llegan por HTTP.
 
