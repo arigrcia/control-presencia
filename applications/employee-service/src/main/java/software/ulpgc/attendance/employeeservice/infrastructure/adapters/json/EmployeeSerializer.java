@@ -39,7 +39,7 @@ public final class EmployeeSerializer {
 
     private static String field(JsonObject object, String name) {
         JsonElement value = object.get(name);
-        if (value == null || value.isJsonNull())
+        if (value == null || !value.isJsonPrimitive())
             throw new DomainException(ErrorCode.IncompleteData, "Employee is missing field " + name);
         return value.getAsString();
     }

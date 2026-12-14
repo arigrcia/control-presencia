@@ -39,6 +39,8 @@ public final class EmployeeApi {
         http.post("/employees", this::postEmployee);
         http.exception(DomainException.class, (exception, request, response) ->
                 reject(response, statusMapper.statusOf(exception.code()), exception.code().name(), exception.getMessage()));
+        http.exception(IllegalArgumentException.class, (exception, request, response) ->
+                reject(response, 400, "InvalidRequest", exception.getMessage()));
         http.exception(JsonParseException.class, (exception, request, response) ->
                 reject(response, 400, "InvalidRequest", exception.getMessage()));
     }
