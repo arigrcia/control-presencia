@@ -31,4 +31,20 @@ public class BuildingSerializerTest {
                 .extracting(e -> ((DomainException) e).code())
                 .isEqualTo(ErrorCode.IncompleteData);
     }
+
+    @Test
+    @DisplayName("Rejects a building with a blank name")
+    void rejects_building_with_blank_name() {
+        assertThatThrownBy(() -> serializer.deserialize("{\"id\":\"B01\",\"name\":\"\"}"))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    @DisplayName("Rejects a building whose name is not a text")
+    void rejects_building_whose_name_is_not_a_text() {
+        assertThatThrownBy(() -> serializer.deserialize("{\"id\":\"B01\",\"name\":{}}"))
+                .isInstanceOf(DomainException.class)
+                .extracting(e -> ((DomainException) e).code())
+                .isEqualTo(ErrorCode.IncompleteData);
+    }
 }

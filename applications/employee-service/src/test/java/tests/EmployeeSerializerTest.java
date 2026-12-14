@@ -31,4 +31,20 @@ public class EmployeeSerializerTest {
                 .extracting(e -> ((DomainException) e).code())
                 .isEqualTo(ErrorCode.IncompleteData);
     }
+
+    @Test
+    @DisplayName("Rejects an employee with a blank name")
+    void rejects_employee_with_blank_name() {
+        assertThatThrownBy(() -> serializer.deserialize("{\"id\":\"E001\",\"name\":\"\"}"))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    @DisplayName("Rejects an employee whose name is not a text")
+    void rejects_employee_whose_name_is_not_a_text() {
+        assertThatThrownBy(() -> serializer.deserialize("{\"id\":\"E001\",\"name\":{}}"))
+                .isInstanceOf(DomainException.class)
+                .extracting(e -> ((DomainException) e).code())
+                .isEqualTo(ErrorCode.IncompleteData);
+    }
 }
