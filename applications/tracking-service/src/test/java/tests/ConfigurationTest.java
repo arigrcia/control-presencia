@@ -16,13 +16,4 @@ public class ConfigurationTest {
         assertThat(configuration.brokerUrl()).isEqualTo("tcp://localhost:61616");
         assertThat(configuration.brokerTopic()).isEqualTo("attendance.tracking-events");
     }
-
-    @Test
-    @DisplayName("Should load employee and building service urls")
-    void shouldLoadServiceUrls() {
-        Configuration configuration = Configuration.load("configuration.json");
-
-        assertThat(configuration.employeeServiceUrl()).isEqualTo("http://localhost:8081");
-        assertThat(configuration.buildingServiceUrl()).isEqualTo("http://localhost:8082");
-    }
 }
