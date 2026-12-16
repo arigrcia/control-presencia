@@ -17,9 +17,12 @@ import software.ulpgc.attendance.attendanceservice.architecture.usecases.AssignS
 import software.ulpgc.attendance.attendanceservice.architecture.usecases.EvaluateDayUseCase;
 import software.ulpgc.attendance.attendanceservice.architecture.usecases.EvaluatePeriodUseCase;
 import software.ulpgc.attendance.attendanceservice.architecture.usecases.ListClockEventsUseCase;
+import software.ulpgc.attendance.attendanceservice.architecture.usecases.ListEmployeeSchedulesUseCase;
+import software.ulpgc.attendance.attendanceservice.architecture.usecases.ListJustificationsUseCase;
 import software.ulpgc.attendance.attendanceservice.architecture.usecases.RegisterClockEventUseCase;
 import software.ulpgc.attendance.attendanceservice.infrastructure.adapters.json.ClockEventSerializer;
 import software.ulpgc.attendance.attendanceservice.infrastructure.adapters.json.DailyEvaluationSerializer;
+import software.ulpgc.attendance.attendanceservice.infrastructure.adapters.json.JustificationSerializer;
 import software.ulpgc.attendance.attendanceservice.infrastructure.adapters.json.ScheduleSerializer;
 import spark.Request;
 import spark.Response;
@@ -38,17 +41,22 @@ public final class AttendanceApi {
     private final EvaluateDayUseCase evaluateDay;
     private final EvaluatePeriodUseCase evaluatePeriod;
     private final ListClockEventsUseCase listClockEvents;
+    private final ListEmployeeSchedulesUseCase listEmployeeSchedules;
+    private final ListJustificationsUseCase listJustifications;
     private final ClockEventDeserializer clockEventDeserializer;
     private final ClockEventSerializer clockEventSerializer;
     private final ScheduleSerializer scheduleSerializer;
     private final DailyEvaluationSerializer evaluationSerializer;
+    private final JustificationSerializer justificationSerializer;
     private final HttpStatusMapper statusMapper;
 
     public AttendanceApi(int port, RegisterClockEventUseCase registerClockEvent, AssignScheduleUseCase assignSchedule,
                          AddJustificationUseCase addJustification, EvaluateDayUseCase evaluateDay,
                          EvaluatePeriodUseCase evaluatePeriod, ListClockEventsUseCase listClockEvents,
+                         ListEmployeeSchedulesUseCase listEmployeeSchedules, ListJustificationsUseCase listJustifications,
                          ClockEventDeserializer clockEventDeserializer, ClockEventSerializer clockEventSerializer,
                          ScheduleSerializer scheduleSerializer, DailyEvaluationSerializer evaluationSerializer,
+                         JustificationSerializer justificationSerializer,
                          HttpStatusMapper statusMapper) {
         this.port = port;
         this.registerClockEvent = registerClockEvent;
@@ -57,10 +65,13 @@ public final class AttendanceApi {
         this.evaluateDay = evaluateDay;
         this.evaluatePeriod = evaluatePeriod;
         this.listClockEvents = listClockEvents;
+        this.listEmployeeSchedules = listEmployeeSchedules;
+        this.listJustifications = listJustifications;
         this.clockEventDeserializer = clockEventDeserializer;
         this.clockEventSerializer = clockEventSerializer;
         this.scheduleSerializer = scheduleSerializer;
         this.evaluationSerializer = evaluationSerializer;
+        this.justificationSerializer = justificationSerializer;
         this.statusMapper = statusMapper;
     }
 
@@ -69,7 +80,9 @@ public final class AttendanceApi {
         enableCors(http);
         http.post("/clock-events", this::postClockEvent);
         http.get("/employees/:employee/clock-events", this::getClockEvents);
+        http.get("/employees/:employee/schedules", this::getSchedules);
         http.post("/employees/:employee/schedules", this::postSchedule);
+        http.get("/employees/:employee/justifications", this::getJustifications);
         http.post("/employees/:employee/justifications", this::postJustification);
         http.get("/employees/:employee/evaluations/:date", this::getEvaluation);
         http.get("/employees/:employee/evaluations", this::getEvaluations);
@@ -94,6 +107,11 @@ public final class AttendanceApi {
         return clockEventSerializer.serialize(listClockEvents.execute(employeeOf(request), date));
     }
 
+    private String getSchedules(Request request, Response response) {
+        response.type(JSON);
+        return scheduleSerializer.serialize(listEmployeeSchedules.execute(employeeOf(request)));
+    }
+
     private String postSchedule(Request request, Response response) {
         JsonObject body = bodyOf(request);
         assignSchedule.execute(new EmployeeSchedule(
@@ -102,6 +120,11 @@ public final class AttendanceApi {
                 new DateRange(LocalDate.parse(requiredText(body, "start")),
                         LocalDate.parse(requiredText(body, "end")))));
         return created(response);
+    }
+
+    private String getJustifications(Request request, Response response) {
+        response.type(JSON);
+        return justificationSerializer.serialize(listJustifications.execute(employeeOf(request)));
     }
 
     private String postJustification(Request request, Response response) {

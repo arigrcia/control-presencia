@@ -8,6 +8,7 @@ import com.google.gson.JsonParser;
 import software.ulpgc.attendance.attendanceservice.architecture.domain.DomainException;
 import software.ulpgc.attendance.attendanceservice.architecture.domain.ErrorCode;
 import software.ulpgc.attendance.attendanceservice.architecture.model.ContinuousSchedule;
+import software.ulpgc.attendance.attendanceservice.architecture.model.EmployeeSchedule;
 import software.ulpgc.attendance.attendanceservice.architecture.model.OnCallSchedule;
 import software.ulpgc.attendance.attendanceservice.architecture.model.RotatingShiftSchedule;
 import software.ulpgc.attendance.attendanceservice.architecture.model.Schedule;
@@ -30,8 +31,22 @@ public final class ScheduleSerializer {
         return scheduleToJson(schedule).toString();
     }
 
+    public String serialize(List<EmployeeSchedule> employeeSchedules) {
+        JsonArray array = new JsonArray();
+        employeeSchedules.forEach(employeeSchedule -> array.add(employeeScheduleToJson(employeeSchedule)));
+        return array.toString();
+    }
+
     public Schedule deserialize(String json) {
         return scheduleFrom(objectFrom(JsonParser.parseString(json), "schedule"));
+    }
+
+    private static JsonObject employeeScheduleToJson(EmployeeSchedule employeeSchedule) {
+        JsonObject object = new JsonObject();
+        object.add("schedule", scheduleToJson(employeeSchedule.schedule()));
+        object.addProperty("start", employeeSchedule.period().start().toString());
+        object.addProperty("end", employeeSchedule.period().end().toString());
+        return object;
     }
 
     private static JsonObject scheduleToJson(Schedule schedule) {

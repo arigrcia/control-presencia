@@ -11,6 +11,8 @@ import software.ulpgc.attendance.attendanceservice.architecture.usecases.AssignS
 import software.ulpgc.attendance.attendanceservice.architecture.usecases.EvaluateDayUseCase;
 import software.ulpgc.attendance.attendanceservice.architecture.usecases.EvaluatePeriodUseCase;
 import software.ulpgc.attendance.attendanceservice.architecture.usecases.ListClockEventsUseCase;
+import software.ulpgc.attendance.attendanceservice.architecture.usecases.ListEmployeeSchedulesUseCase;
+import software.ulpgc.attendance.attendanceservice.architecture.usecases.ListJustificationsUseCase;
 import software.ulpgc.attendance.attendanceservice.architecture.usecases.ListenClockEventsUseCase;
 import software.ulpgc.attendance.attendanceservice.architecture.usecases.ListenEmployeeEventsUseCase;
 import software.ulpgc.attendance.attendanceservice.architecture.usecases.RegisterClockEventUseCase;
@@ -19,6 +21,7 @@ import software.ulpgc.attendance.attendanceservice.infrastructure.adapters.json.
 import software.ulpgc.attendance.attendanceservice.infrastructure.adapters.json.DailyEvaluationSerializer;
 import software.ulpgc.attendance.attendanceservice.infrastructure.adapters.json.JsonClockEventDeserializer;
 import software.ulpgc.attendance.attendanceservice.infrastructure.adapters.json.JsonEmployeeDeserializer;
+import software.ulpgc.attendance.attendanceservice.infrastructure.adapters.json.JustificationSerializer;
 import software.ulpgc.attendance.attendanceservice.infrastructure.adapters.json.ScheduleSerializer;
 import software.ulpgc.attendance.attendanceservice.infrastructure.adapters.postgres.PostgresClockEventRepository;
 import software.ulpgc.attendance.attendanceservice.infrastructure.adapters.postgres.PostgresEmployeeRepository;
@@ -57,10 +60,13 @@ public final class Main {
                 evaluateDay,
                 new EvaluatePeriodUseCase(evaluateDay),
                 new ListClockEventsUseCase(employees, clockEvents),
+                new ListEmployeeSchedulesUseCase(employees, employeeSchedules),
+                new ListJustificationsUseCase(employees, justifications),
                 clockEventDeserializer,
                 new ClockEventSerializer(),
                 new ScheduleSerializer(),
                 new DailyEvaluationSerializer(),
+                new JustificationSerializer(),
                 new HttpStatusMapper()).start();
     }
 
