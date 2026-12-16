@@ -31,10 +31,18 @@ public final class ActiveMqEventSubscriber implements EventSubscriber {
             Session session = connection.createSession(false, Session.AUTO_ACKNOWLEDGE);
             Topic topic = session.createTopic(topicName);
             MessageConsumer consumer = session.createDurableSubscriber(topic, clientId);
-            consumer.setMessageListener(message -> listener.accept(textOf(message)));
+            consumer.setMessageListener(message -> deliver(message, listener));
             connection.start();
         } catch (JMSException e) {
             throw new IllegalStateException("Could not subscribe to topic " + topicName, e);
+        }
+    }
+
+    private static void deliver(Message message, Consumer<String> listener) {
+        try {
+            listener.accept(textOf(message));
+        } catch (RuntimeException e) {
+            System.err.println("Rejected event: " + e.getMessage());
         }
     }
 
