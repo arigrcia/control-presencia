@@ -5,6 +5,9 @@ import org.junit.jupiter.api.Test;
 import software.ulpgc.attendance.attendanceservice.architecture.domain.DomainException;
 import software.ulpgc.attendance.attendanceservice.architecture.domain.ErrorCode;
 import software.ulpgc.attendance.attendanceservice.architecture.model.ContinuousSchedule;
+import software.ulpgc.attendance.attendanceservice.architecture.model.DateRange;
+import software.ulpgc.attendance.attendanceservice.architecture.model.EmployeeId;
+import software.ulpgc.attendance.attendanceservice.architecture.model.EmployeeSchedule;
 import software.ulpgc.attendance.attendanceservice.architecture.model.OnCallSchedule;
 import software.ulpgc.attendance.attendanceservice.architecture.model.RotatingShiftSchedule;
 import software.ulpgc.attendance.attendanceservice.architecture.model.Schedule;
@@ -31,6 +34,18 @@ public class ScheduleSerializerTest {
 
     private void assertRoundTrip(Schedule schedule) {
         assertThat(serializer.deserialize(serializer.serialize(schedule))).isEqualTo(schedule);
+    }
+
+    @Test
+    @DisplayName("Writes the assigned schedules with their period, in the same format used to assign them")
+    void writes_assigned_schedules() {
+        EmployeeSchedule employeeSchedule = new EmployeeSchedule(new EmployeeId("E001"),
+                new ContinuousSchedule(MORNING, Set.of(DayOfWeek.MONDAY)),
+                new DateRange(LocalDate.of(2026, 12, 1), LocalDate.of(2027, 6, 30)));
+
+        assertThat(serializer.serialize(List.of(employeeSchedule))).isEqualTo("[{\"schedule\":{\"type\":\"Continuous\","
+                + "\"slot\":{\"start\":\"08:00\",\"end\":\"15:00\"},\"workingDays\":[\"MONDAY\"]},"
+                + "\"start\":\"2026-12-01\",\"end\":\"2027-06-30\"}]");
     }
 
     @Test
