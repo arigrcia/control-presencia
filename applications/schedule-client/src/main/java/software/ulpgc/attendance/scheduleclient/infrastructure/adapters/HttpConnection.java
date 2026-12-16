@@ -14,18 +14,25 @@ import java.nio.charset.StandardCharsets;
 public record HttpConnection(String url) {
     private static final HttpClient CLIENT = HttpClient.newHttpClient();
 
+    public String get(String path) {
+        return send(HttpRequest.newBuilder(URI.create(url + path)).GET().build());
+    }
+
     public String post(String path, String body) {
-        HttpRequest request = HttpRequest.newBuilder(URI.create(url + path))
+        return send(HttpRequest.newBuilder(URI.create(url + path))
                 .header("Content-Type", "application/json")
                 .POST(HttpRequest.BodyPublishers.ofString(body))
-                .build();
-        HttpResponse<String> response = exchange(request);
-        if (response.statusCode() >= 400) throw new IllegalArgumentException(messageOf(response.body()));
-        return response.body();
+                .build());
     }
 
     public static String encode(String value) {
         return URLEncoder.encode(value, StandardCharsets.UTF_8);
+    }
+
+    private static String send(HttpRequest request) {
+        HttpResponse<String> response = exchange(request);
+        if (response.statusCode() >= 400) throw new IllegalArgumentException(messageOf(response.body()));
+        return response.body();
     }
 
     private static HttpResponse<String> exchange(HttpRequest request) {

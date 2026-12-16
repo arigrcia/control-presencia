@@ -14,6 +14,13 @@ public final class MockScheduleGateway implements ScheduleGateway {
         assigned.add(employeeSchedule);
     }
 
+    @Override
+    public List<EmployeeSchedule> schedules(String employee) {
+        return assigned.stream()
+                .filter(employeeSchedule -> employeeSchedule.employee().equals(employee))
+                .toList();
+    }
+
     public List<EmployeeSchedule> assigned() {
         return List.copyOf(assigned);
     }

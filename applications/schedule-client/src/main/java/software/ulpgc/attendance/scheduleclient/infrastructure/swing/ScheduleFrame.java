@@ -10,18 +10,22 @@ import software.ulpgc.attendance.scheduleclient.architecture.model.TimeSlot;
 import software.ulpgc.attendance.scheduleclient.architecture.ports.ScheduleGateway;
 
 import javax.swing.BorderFactory;
+import javax.swing.DefaultListModel;
 import javax.swing.JButton;
 import javax.swing.JCheckBox;
 import javax.swing.JComboBox;
 import javax.swing.JComponent;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
+import javax.swing.JList;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
+import javax.swing.JScrollPane;
 import javax.swing.JTextField;
 import javax.swing.WindowConstants;
 import java.awt.BorderLayout;
 import java.awt.CardLayout;
+import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.GridLayout;
 import java.time.DayOfWeek;
@@ -60,6 +64,7 @@ public final class ScheduleFrame {
     private final JTextField onCallHours = new JTextField("12");
     private final JTextField dutyDates = new JTextField(LocalDate.now().plusDays(1) + ", " + LocalDate.now().plusDays(8));
     private final JLabel status = new JLabel("Choose a type of schedule, fill it in and press Assign");
+    private final DefaultListModel<String> assigned = new DefaultListModel<>();
     private final Map<String, Supplier<Schedule>> builders = Map.of(
             CONTINUOUS, this::continuous,
             SPLIT, this::split,
@@ -82,10 +87,10 @@ public final class ScheduleFrame {
         content.setBorder(BorderFactory.createEmptyBorder(12, 12, 12, 12));
         content.add(header(), BorderLayout.NORTH);
         content.add(forms, BorderLayout.CENTER);
-        content.add(status, BorderLayout.SOUTH);
+        content.add(footer(), BorderLayout.SOUTH);
         frame.setContentPane(content);
         frame.setDefaultCloseOperation(WindowConstants.EXIT_ON_CLOSE);
-        frame.setSize(860, 300);
+        frame.setSize(860, 460);
         frame.setLocationRelativeTo(null);
         frame.setVisible(true);
     }
@@ -102,7 +107,20 @@ public final class ScheduleFrame {
         JButton assign = new JButton("Assign");
         assign.addActionListener(event -> assign());
         header.add(assign);
+        JButton show = new JButton("Show");
+        show.addActionListener(event -> showSchedules());
+        header.add(show);
         return header;
+    }
+
+    private JPanel footer() {
+        JScrollPane list = new JScrollPane(new JList<>(assigned));
+        list.setBorder(BorderFactory.createTitledBorder("Assigned schedules, the last one applies when they overlap"));
+        list.setPreferredSize(new Dimension(0, 150));
+        JPanel footer = new JPanel(new BorderLayout(8, 8));
+        footer.add(status, BorderLayout.NORTH);
+        footer.add(list, BorderLayout.CENTER);
+        return footer;
     }
 
     private static JComponent[] row(String label, JComponent field) {
@@ -137,13 +155,56 @@ public final class ScheduleFrame {
     }
 
     private void assign() {
-        try {
-            EmployeeSchedule employeeSchedule = new EmployeeSchedule(employee.getText().trim(),
+        attempt(() -> {
+            EmployeeSchedule employeeSchedule = new EmployeeSchedule(employee(),
                     builders.get((String) type.getSelectedItem()).get(),
                     LocalDate.parse(start.getText().trim()), LocalDate.parse(end.getText().trim()));
             schedules.assign(employeeSchedule);
+            listSchedules();
             status.setText(type.getSelectedItem() + " schedule assigned to " + employeeSchedule.employee()
                     + " from " + employeeSchedule.start() + " to " + employeeSchedule.end());
+        });
+    }
+
+    private void showSchedules() {
+        attempt(() -> {
+            listSchedules();
+            status.setText("Schedules assigned to " + employee() + ": " + assigned.size());
+        });
+    }
+
+    private void listSchedules() {
+        assigned.clear();
+        schedules.schedules(employee()).forEach(employeeSchedule -> assigned.addElement(describe(employeeSchedule)));
+    }
+
+    private static String describe(EmployeeSchedule employeeSchedule) {
+        return employeeSchedule.start() + " to " + employeeSchedule.end() + "   " + describe(employeeSchedule.schedule());
+    }
+
+    private static String describe(Schedule schedule) {
+        return switch (schedule) {
+            case ContinuousSchedule(var slot, var workingDays) -> "Continuous " + slot + " on " + describe(workingDays);
+            case SplitSchedule(var firstSlot, var secondSlot, var workingDays) ->
+                    "Split " + firstSlot + " and " + secondSlot + " on " + describe(workingDays);
+            case RotatingShiftSchedule(var cycleStart, var cycle) -> "Rotating shift from " + cycleStart + ": "
+                    + cycle.stream().map(day -> day.map(TimeSlot::toString).orElse("off")).collect(Collectors.joining(", "));
+            case OnCallSchedule(var start, var length, var dutyDates) -> "On call at " + start + " for " + length.toHours() + " hours on "
+                    + dutyDates.stream().sorted().map(LocalDate::toString).collect(Collectors.joining(", "));
+        };
+    }
+
+    private static String describe(Set<DayOfWeek> days) {
+        return days.stream().sorted().map(day -> day.name().substring(0, 3)).collect(Collectors.joining(" "));
+    }
+
+    private String employee() {
+        return employee.getText().trim();
+    }
+
+    private void attempt(Runnable action) {
+        try {
+            action.run();
         } catch (RuntimeException e) {
             JOptionPane.showMessageDialog(frame, e.getMessage(), TITLE, JOptionPane.ERROR_MESSAGE);
         }

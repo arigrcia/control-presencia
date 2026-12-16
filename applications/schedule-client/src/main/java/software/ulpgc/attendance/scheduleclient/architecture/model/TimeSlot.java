@@ -13,4 +13,9 @@ public record TimeSlot(LocalTime start, LocalTime end) {
         if (times.length != 2) throw new IllegalArgumentException("Time slot must look like 08:00-15:00: " + text.trim());
         return new TimeSlot(LocalTime.parse(times[0].trim()), LocalTime.parse(times[1].trim()));
     }
+
+    @Override
+    public String toString() {
+        return start + "-" + end;
+    }
 }
