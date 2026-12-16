@@ -27,6 +27,12 @@ public class DateRangeTest {
     }
 
     @Test
+    @DisplayName("Counts the days of the range including start and end")
+    void counts_days_including_start_and_end() {
+        assertThat(new DateRange(LocalDate.of(2026, 12, 1), LocalDate.of(2026, 12, 31)).length()).isEqualTo(31);
+    }
+
+    @Test
     @DisplayName("Iterates a single day when start and end are equal")
     void iterates_single_day() {
         LocalDate day = LocalDate.of(2026, 12, 6);

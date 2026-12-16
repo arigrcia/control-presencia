@@ -3,6 +3,8 @@ package tests;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import software.ulpgc.attendance.attendanceservice.architecture.domain.AttendanceEvaluator;
+import software.ulpgc.attendance.attendanceservice.architecture.domain.DomainException;
+import software.ulpgc.attendance.attendanceservice.architecture.domain.ErrorCode;
 import software.ulpgc.attendance.attendanceservice.architecture.model.ClockEvent;
 import software.ulpgc.attendance.attendanceservice.architecture.model.ContinuousSchedule;
 import software.ulpgc.attendance.attendanceservice.architecture.model.DailyEvaluation;
@@ -28,6 +30,7 @@ import java.util.EnumSet;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 public class EvaluatePeriodUseCaseTest {
     private static final EmployeeId EMPLOYEE = new EmployeeId("E001");
@@ -54,5 +57,17 @@ public class EvaluatePeriodUseCaseTest {
 
         assertThat(evaluations).extracting(DailyEvaluation::status)
                 .containsExactly(DayStatus.DayOff, DayStatus.Present, DayStatus.Holiday, DayStatus.Absent);
+    }
+
+    @Test
+    @DisplayName("Rejects a period longer than a year")
+    void rejects_period_longer_than_a_year() {
+        EvaluateDayUseCase evaluateDay = new EvaluateDayUseCase(new MemoryEmployeeRepository(), new MemoryEmployeeScheduleRepository(),
+                new MemoryClockEventRepository(), new MemoryJustificationRepository(), new AttendanceEvaluator(Duration.ofMinutes(5)));
+        EvaluatePeriodUseCase useCase = new EvaluatePeriodUseCase(evaluateDay);
+
+        assertThatThrownBy(() -> useCase.execute(EMPLOYEE, new DateRange(LocalDate.of(2026, 1, 1), LocalDate.of(2027, 1, 2))))
+                .isInstanceOf(DomainException.class)
+                .hasFieldOrPropertyWithValue("code", ErrorCode.DateOutOfRange);
     }
 }
