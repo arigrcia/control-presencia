@@ -41,6 +41,14 @@ public class ScheduleTest {
     }
 
     @Test
+    @DisplayName("Accepts a split schedule whose second slot starts when the first one ends")
+    void accepts_touching_split_schedule() {
+        SplitSchedule schedule = new SplitSchedule(TimeSlot.parse("10:00-14:00"), TimeSlot.parse("14:00-18:00"), Set.of(DayOfWeek.MONDAY));
+
+        assertThat(schedule.secondSlot()).isEqualTo(TimeSlot.parse("14:00-18:00"));
+    }
+
+    @Test
     @DisplayName("Rejects a continuous schedule without working days")
     void rejects_schedule_without_working_days() {
         assertThatThrownBy(() -> new ContinuousSchedule(TimeSlot.parse("08:00-15:00"), Set.of()))
