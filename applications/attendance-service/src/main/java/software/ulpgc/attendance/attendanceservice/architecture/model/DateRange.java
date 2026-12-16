@@ -1,6 +1,7 @@
 package software.ulpgc.attendance.attendanceservice.architecture.model;
 
 import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
 import java.util.Iterator;
 import java.util.NoSuchElementException;
 
@@ -12,6 +13,10 @@ public record DateRange(LocalDate start, LocalDate end) implements Iterable<Loca
 
     public boolean contains(LocalDate date) {
         return !date.isBefore(start) && !date.isAfter(end);
+    }
+
+    public long length() {
+        return ChronoUnit.DAYS.between(start, end) + 1;
     }
 
     @Override
