@@ -35,6 +35,15 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 public class HttpScheduleGatewayTest {
     private static final LocalDate START = LocalDate.of(2026, 12, 1);
     private static final LocalDate END = LocalDate.of(2027, 6, 30);
+    private static final String PERIOD = ",\"start\":\"2026-12-01\",\"end\":\"2027-06-30\"}";
+    private static final String ASSIGNED_SCHEDULES = "["
+            + "{\"schedule\":{\"type\":\"Continuous\",\"slot\":{\"start\":\"08:00\",\"end\":\"15:00\"},\"workingDays\":[\"MONDAY\"]}" + PERIOD + ","
+            + "{\"schedule\":{\"type\":\"Split\",\"firstSlot\":{\"start\":\"10:00\",\"end\":\"14:00\"},"
+            + "\"secondSlot\":{\"start\":\"19:00\",\"end\":\"23:00\"},\"workingDays\":[\"SATURDAY\"]}" + PERIOD + ","
+            + "{\"schedule\":{\"type\":\"RotatingShift\",\"cycleStart\":\"2026-12-01\","
+            + "\"cycle\":[{\"start\":\"07:00\",\"end\":\"15:00\"},null]}" + PERIOD + ","
+            + "{\"schedule\":{\"type\":\"OnCall\",\"start\":\"20:00\",\"length\":\"PT12H\",\"dutyDates\":[\"2026-12-11\"]}" + PERIOD
+            + "]";
     private final List<String> requests = new CopyOnWriteArrayList<>();
     private final List<String> bodies = new CopyOnWriteArrayList<>();
     private HttpServer server;
@@ -92,6 +101,21 @@ public class HttpScheduleGatewayTest {
     }
 
     @Test
+    @DisplayName("Reads the assigned schedules of every type with their period")
+    void reads_assigned_schedules() {
+        List<EmployeeSchedule> schedules = gateway.schedules("E001");
+
+        assertThat(requests).containsExactly("GET /employees/E001/schedules");
+        assertThat(schedules).containsExactly(
+                new EmployeeSchedule("E001", new ContinuousSchedule(TimeSlot.parse("08:00-15:00"), Set.of(DayOfWeek.MONDAY)), START, END),
+                new EmployeeSchedule("E001", new SplitSchedule(TimeSlot.parse("10:00-14:00"), TimeSlot.parse("19:00-23:00"),
+                        Set.of(DayOfWeek.SATURDAY)), START, END),
+                new EmployeeSchedule("E001", new RotatingShiftSchedule(START, RotatingShiftSchedule.cycleOf("07:00-15:00, off")), START, END),
+                new EmployeeSchedule("E001", new OnCallSchedule(LocalTime.of(20, 0), Duration.ofHours(12),
+                        Set.of(LocalDate.of(2026, 12, 11))), START, END));
+    }
+
+    @Test
     @DisplayName("Shows the message of the error returned by the attendance service")
     void shows_error_message() {
         assertThatThrownBy(() -> assign("E999", new ContinuousSchedule(TimeSlot.parse("08:00-15:00"), Set.of(DayOfWeek.MONDAY))))
@@ -116,6 +140,7 @@ public class HttpScheduleGatewayTest {
         requests.add(request);
         bodies.add(new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8));
         if (request.contains("E999")) respond(exchange, 404, "{\"error\":\"EmployeeNotFound\",\"message\":\"Employee not found: E999\"}");
+        else if (request.startsWith("GET")) respond(exchange, 200, ASSIGNED_SCHEDULES);
         else respond(exchange, 201, "{\"status\":\"created\"}");
     }
 

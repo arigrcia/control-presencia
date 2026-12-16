@@ -18,6 +18,12 @@ public class TimeSlotTest {
     }
 
     @Test
+    @DisplayName("Is written in the same format it is parsed from")
+    void is_written_as_start_end() {
+        assertThat(TimeSlot.parse("08:00-15:00")).hasToString("08:00-15:00");
+    }
+
+    @Test
     @DisplayName("Rejects a time slot without a separator")
     void rejects_slot_without_separator() {
         assertThatThrownBy(() -> TimeSlot.parse("08:00"))

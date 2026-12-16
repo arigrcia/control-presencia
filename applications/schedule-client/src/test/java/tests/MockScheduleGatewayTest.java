@@ -27,4 +27,21 @@ public class MockScheduleGatewayTest {
 
         assertThat(gateway.assigned()).containsExactly(schedule);
     }
+
+    @Test
+    @DisplayName("Returns only the schedules of the requested employee")
+    void returns_schedules_of_employee() {
+        MockScheduleGateway gateway = new MockScheduleGateway();
+        EmployeeSchedule office = scheduleOf("E001");
+        gateway.assign(office);
+        gateway.assign(scheduleOf("E002"));
+
+        assertThat(gateway.schedules("E001")).containsExactly(office);
+    }
+
+    private static EmployeeSchedule scheduleOf(String employee) {
+        return new EmployeeSchedule(employee,
+                new ContinuousSchedule(TimeSlot.parse("08:00-15:00"), Set.of(DayOfWeek.MONDAY)),
+                LocalDate.of(2026, 12, 1), LocalDate.of(2027, 6, 30));
+    }
 }
