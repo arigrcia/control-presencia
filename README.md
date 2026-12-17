@@ -10,27 +10,27 @@ El sistema está formado por ocho aplicaciones independientes, cada una con su p
 
 ```mermaid
 flowchart LR
-   clockin[clock-in-client]
-   query[attendance-query-client]
-   schedule[schedule-client]
-   tracking[tracking-service]
-   attendance[attendance-service :8080]
-   employee[employee-service :8081]
-   building[building-service :8082]
-   broker{{ActiveMQ :61616}}
-   store[event-store]
-   postgres[(PostgreSQL)]
-   datalake[(Datalake)]
+  clockin[clock-in-client]
+  query[attendance-query-client]
+  schedule[schedule-client]
+  tracking[tracking-service]
+  attendance[attendance-service :8080]
+  employee[employee-service :8081]
+  building[building-service :8082]
+  broker{{ActiveMQ :61616}}
+  store[event-store]
+  postgres[(PostgreSQL)]
+  datalake[(Datalake)]
 
-   clockin -- HTTP --> attendance
-   query -- HTTP --> attendance
-   schedule -- HTTP --> attendance
-   tracking -- TrackingEvent --> broker
-   employee -- Employee --> broker
-   broker --> attendance
-   broker --> store
-   attendance --> postgres
-   store --> datalake
+  clockin -- HTTP --> attendance
+  query -- HTTP --> attendance
+  schedule -- HTTP --> attendance
+  tracking -- TrackingEvent --> broker
+  employee -- Employee --> broker
+  broker --> attendance
+  broker --> store
+  attendance --> postgres
+  store --> datalake
 ```
 
 | Aplicación | Tipo | Responsabilidad |
@@ -42,14 +42,14 @@ flowchart LR
 | `tracking-service` | Simulador | Simula un lector de QR que publica fichajes en el broker |
 | `clock-in-client` | Frontend Swing | Registra entradas y salidas y muestra el estado actual |
 | `attendance-query-client` | Frontend Swing | Consulta la presencia por empleado, periodo e incidencia |
-| `schedule-client` | Frontend Swing | Define y asigna horarios, turnos y guardias |
+| `schedule-client` | Frontend Swing | Define, asigna y consulta horarios, turnos y guardias |
 
 ### Comunicación
 
 - **HTTP y JSON** entre los frontends y `attendance-service`. Los frontends no acceden a la base de datos ni calculan la presencia: solo muestran lo que devuelve el backend.
 - **Eventos** a través de ActiveMQ cuando quien publica no necesita una respuesta:
-   - `attendance.tracking-events`: fichajes leídos por QR. Los reciben `attendance-service` y `event-store`.
-   - `attendance.employee-events`: altas de empleados. Las recibe `attendance-service`.
+  - `attendance.tracking-events`: fichajes leídos por QR. Los reciben `attendance-service` y `event-store`.
+  - `attendance.employee-events`: altas de empleados. Las recibe `attendance-service`.
 
 Las suscripciones son **duraderas**: si un servicio está parado, el broker conserva sus eventos y se los entrega cuando vuelve.
 
@@ -104,6 +104,12 @@ Gracias a ello los adaptadores son **sustituibles**:
 - Docker con Docker Compose.
 - Java 26 para abrir los frontends.
 - En Windows, una terminal Git Bash para ejecutar los scripts.
+
+En Windows conviene clonar el repositorio en una carpeta con una ruta corta, porque algunos ficheros tienen rutas largas. Si Git muestra `Filename too long`, se soluciona con:
+
+```bash
+git config --global core.longpaths true
+```
 
 No hace falta instalar Maven ni PostgreSQL: los scripts compilan y arrancan todo con Docker.
 
@@ -255,6 +261,8 @@ Guardias de 12 horas que empiezan a las 20:00 en fechas concretas. La duración 
 
 Un horario se asigna a un empleado durante un periodo. Si varios horarios cubren el mismo día, se aplica el último asignado.
 
+Las asignaciones no se borran ni se sobrescriben: se consultan en el orden en que se hicieron, con el botón **Show** de `schedule-client` o con `GET /employees/:employee/schedules`. Así queda el historial de cambios de horario de cada empleado.
+
 Los turnos y guardias que terminan al día siguiente pertenecen al día en que empiezan: la salida de la mañana siguiente se cuenta en ese día.
 
 ## Cálculo de la presencia
@@ -338,10 +346,12 @@ Todas las peticiones y respuestas usan JSON. Las altas devuelven `201` con `{"st
 |---|---|
 | `POST /clock-events` | Registrar un fichaje |
 | `GET /employees/:employee/clock-events?date=` | Consultar los fichajes de un día |
+| `GET /employees/:employee/schedules` | Consultar los horarios asignados |
 | `POST /employees/:employee/schedules` | Asignar un horario |
+| `GET /employees/:employee/justifications` | Consultar las justificaciones |
 | `POST /employees/:employee/justifications` | Justificar un día |
 | `GET /employees/:employee/evaluations/:date` | Evaluar un día |
-| `GET /employees/:employee/evaluations?from=&to=` | Evaluar un periodo |
+| `GET /employees/:employee/evaluations?from=&to=` | Evaluar un periodo de hasta 366 días |
 
 **Registrar un fichaje.** `ts` es la fecha y hora en UTC, `ss` es el sistema de origen y `type` es `In` u `Out`:
 
@@ -375,6 +385,30 @@ Todas las peticiones y respuestas usan JSON. Las altas devuelven `201` con `{"st
 [
   {"employee": "E001", "building": "B01", "source": "qr-reader-01", "time": "2026-12-07T08:12", "type": "In"},
   {"employee": "E001", "building": "B01", "source": "qr-reader-01", "time": "2026-12-07T15:00", "type": "Out"}
+]
+```
+
+**Respuesta con los horarios asignados**, en el orden en que se asignaron y con el mismo formato que se usa para asignarlos:
+
+```json
+[
+  {
+    "schedule": {
+      "type": "Continuous",
+      "slot": {"start": "08:00", "end": "15:00"},
+      "workingDays": ["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY"]
+    },
+    "start": "2026-12-01",
+    "end": "2027-06-30"
+  }
+]
+```
+
+**Respuesta con las justificaciones:**
+
+```json
+[
+  {"date": "2026-12-09", "reason": "Medical appointment"}
 ]
 ```
 
@@ -427,7 +461,7 @@ Todos los errores tienen el mismo formato:
 | 409 | `DuplicateClockEvent` | Dos entradas o dos salidas seguidas |
 | 409 | `InconsistentClockEvent` | Salida sin entrada previa, o fichaje anterior al último |
 | 409 | `DuplicateEmployee`, `DuplicateBuilding` | Ya existe uno con ese identificador |
-| 422 | `DateOutOfRange` | Ningún horario del empleado cubre esa fecha |
+| 422 | `DateOutOfRange` | Ningún horario del empleado cubre esa fecha, o el periodo pedido supera los 366 días |
 
 ## Idea propia: incidencias justificadas y calendario de festivos
 
@@ -493,15 +527,15 @@ Ejecuciones del workflow de pruebas en GitHub Actions:
 
 | Módulo | Pruebas |
 |---|---|
-| `attendance-service` | 82 |
-| `schedule-client` | 13 |
+| `attendance-service` | 92 |
+| `schedule-client` | 17 |
 | `employee-service` | 10 |
 | `building-service` | 10 |
 | `clock-in-client` | 7 |
 | `attendance-query-client` | 7 |
-| `tracking-service` | 6 |
+| `tracking-service` | 5 |
 | `event-store` | 2 |
-| **Total** | **137** |
+| **Total** | **150** |
 
 Las pruebas del dominio y de los casos de uso utilizan repositorios en memoria, sin base de datos ni broker.
 
@@ -532,7 +566,7 @@ Realizadas sobre una copia limpia del repositorio, arrancada con Docker:
 ## Límites conocidos
 
 - **Reglas de cómputo.** Los días futuros se evalúan como ausencias, porque todavía no tienen fichajes. La tolerancia es la misma para todos los horarios.
-- **Incidencias.** Una justificación cubre el día completo, no unas horas. Se añade mediante la API: ningún frontend tiene una pantalla para hacerlo. Mientras un empleado sigue dentro, su día aparece con `MissingClockOut`.
+- **Incidencias.** Una justificación cubre el día completo, no unas horas. Se añade y se consulta mediante la API: ningún frontend tiene una pantalla para hacerlo. Mientras un empleado sigue dentro, su día aparece con `MissingClockOut`.
 - **Turnos de noche en `clock-in-client`.** El estado se calcula con los fichajes del día actual, así que después de medianoche no muestra la entrada de la noche anterior. La salida se registra correctamente.
 - **Concurrencia.** Dos fichajes simultáneos del mismo empleado podrían guardarse los dos, porque la validación y el guardado no se hacen en una única transacción.
 - **Seguridad y permisos.** No hay usuarios ni autenticación: cualquiera con acceso a la API puede fichar, consultar o asignar horarios.
